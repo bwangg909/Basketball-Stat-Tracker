@@ -1,0 +1,1425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hoops Tracker</title>
+<style>
+ *{box-sizing:border-box}
+ body{margin:0;font:14px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#f3f4f6;color:#111827}
+ a{color:#1d4ed8;text-decoration:none} a:hover{text-decoration:underline}
+ h1{font-size:24px;margin:0 0 12px} h2{font-size:18px;margin:0} h3{font-size:14px;margin:0 0 8px}
+ .wrap{max-width:1250px;margin:0 auto;padding:12px}
+ .grid{display:grid;grid-template-columns:1fr;gap:12px}
+ @media(min-width:960px){.grid{grid-template-columns:minmax(0,1.7fr) minmax(0,1fr)}}
+ .card{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:12px;margin-bottom:12px}
+ .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ .grow{flex:1;min-width:0}
+ .muted{color:#6b7280;font-size:12px}
+ button,.btn{font:inherit;border:1px solid #d1d5db;background:#f9fafb;border-radius:6px;padding:6px 10px;cursor:pointer;display:inline-block}
+ button:hover,.btn:hover{background:#eef2ff}
+ button.primary{background:#2563eb;border-color:#2563eb;color:#fff}
+ button.make{background:#16a34a;border-color:#16a34a;color:#fff;font-size:16px;padding:10px}
+ button.miss{background:#dc2626;border-color:#dc2626;color:#fff;font-size:16px;padding:10px}
+ button.danger{color:#b91c1c}
+ button.on{background:#4f46e5;border-color:#4f46e5;color:#fff}
+ button.start{background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:600}
+ button.end{background:#dc2626;border-color:#dc2626;color:#fff;font-weight:600}
+ input,select{font:inherit;border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;background:#fff}
+ input[type=number]{width:70px}
+ input:disabled{background:#f3f4f6;color:#9ca3af}
+ ul{list-style:none;margin:0;padding:0}
+ .list li{background:#fff;border:1px solid #e5e7eb;border-radius:8px;padding:10px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+ .list li a{flex:1;font-weight:600}
+ canvas{width:100%;max-width:520px;height:auto;background:#fff;border:1px solid #e5e7eb;display:block;touch-action:manipulation;cursor:crosshair}
+ .score{display:flex;align-items:flex-end;justify-content:space-around;text-align:center}
+ .score b{font-size:34px;display:block}
+ .quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:6px}
+ table{border-collapse:collapse;width:100%;font-size:13px}
+ th,td{border:1px solid #e5e7eb;padding:4px 6px;text-align:center;white-space:nowrap}
+ th{background:#f3f4f6} td:first-child,th:first-child{text-align:left}
+ .scroll{overflow:auto}
+ #log{max-height:340px;overflow:auto;font-size:13px}
+ #log li{display:flex;gap:6px;justify-content:space-between;border-bottom:1px solid #f3f4f6;padding:3px 0}
+ #log li button{padding:0 6px;font-size:12px}
+ #log li span:first-child{flex:1}
+ #log .lsc{flex:none;font-size:10.5px;color:#9ca3af;font-variant-numeric:tabular-nums;white-space:nowrap;align-self:center}
+ #toast{position:fixed;top:12px;right:12px;background:#111;color:#fff;padding:8px 12px;border-radius:6px;font-size:13px;display:none;z-index:30}
+ .info{font-size:13px;margin:6px 0;min-height:20px}
+ .pill{display:inline-block;padding:2px 8px;border-radius:999px;background:#e5e7eb;font-size:12px}
+ .pill.live{background:#dcfce7;color:#166534}
+ .dz{min-height:64px;border:2px dashed #d1d5db;border-radius:6px;padding:6px;margin-bottom:10px;transition:background .1s}
+ .dz.over{background:#eef2ff;border-color:#6366f1}
+ .dz .empty{color:#9ca3af;text-align:center;font-style:italic;padding:12px 0}
+ .prow{display:flex;gap:6px;align-items:center;background:#f9fafb;border:1px solid #e5e7eb;border-radius:6px;padding:5px 8px;margin-bottom:6px;cursor:grab;user-select:none}
+ .prow.sel{border-color:#4f46e5;background:#eef2ff;font-weight:600}
+ .prow.drag{opacity:.4}
+ .prow button{padding:0 7px;font-size:13px}
+ .disabled{opacity:.45;filter:grayscale(1);pointer-events:none;user-select:none}
+ .prow.swap-target{outline:3px solid #f59e0b;background:#fffbeb}
+ .prow.swap-target::after,.prow.drag[data-role]::after{font-size:11px;font-weight:700;color:#fff;border-radius:4px;padding:1px 7px;margin-left:4px}
+ .prow[data-role=out]::after{content:'OUT';background:#dc2626}
+ .prow[data-role=in]::after{content:'IN';background:#16a34a}
+ .prow.drag[data-role]{opacity:.8}
+ #subBanner{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#111827;color:#fff;padding:10px 16px;border-radius:10px;font-size:15px;z-index:15;display:none;box-shadow:0 6px 20px rgba(0,0,0,.35);max-width:92vw;text-align:center}
+ #subBanner .in{color:#4ade80;font-weight:700} #subBanner .out{color:#f87171;font-weight:700}
+ .modal input.clk{text-align:center;font:600 34px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.12em}
+ button.tn{max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ kbd{border:1px solid #d1d5db;border-bottom-width:2px;border-radius:4px;background:#fff;padding:0 4px;font-size:12px}
+ button.micon{background:#dc2626;border-color:#dc2626;color:#fff;animation:pulse 1.4s infinite}
+ @keyframes pulse{50%{opacity:.7}}
+ .ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20}
+ .modal{background:#fff;border-radius:10px;padding:16px;width:min(440px,92vw);box-shadow:0 10px 30px rgba(0,0,0,.3)}
+ .modal input{width:100%;font-size:22px;margin:10px 0 4px}
+ .ov.float{background:none;pointer-events:none;align-items:flex-end;justify-content:flex-end;padding:12px}
+ .ov.float .modal{pointer-events:auto;width:min(340px,92vw)}
+ .erow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0;font-size:14px}
+ .erow select,.erow input{width:55%;font-size:16px;margin:0;padding:4px 6px}
+ .ebtns{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+ .ebtns .primary{background:#4f46e5;color:#fff;border-color:#4f46e5}
+ .err{color:#b91c1c;font-size:13px;min-height:18px}
+</style>
+</head>
+<body>
+<div id="toast"></div>
+<div id="app"></div>
+
+<script>
+/* ============ Storage ============ */
+const KEY = 'hoops_tracker_v1';
+let db = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {games: []}; } catch (_) { return {games: []}; } })();
+db.rosters ??= [];
+const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const app = document.getElementById('app');
+const mmss = s => { const t = Math.max(0, Math.round(s)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+function toast(m, ms = 2200){ const t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(()=> t.style.display = 'none', ms); }
+
+/* ============ Court model (NFHS high school, feet) ============
+   Rim center is 5'3" from baseline. 3-pt line is 19'9" from rim center (arc and corners).
+   Lane 12 ft wide, FT line 15 ft from backboard (13.75 ft from rim center), half court 47 ft.
+   Shot distance is measured from rim center; a shot exactly on the line counts as a 2.
+   Coordinates are stored in a fixed "portrait" space (hoop at 280,420); the canvas rotates
+   that space 90 degrees so the court runs west -> east on screen. */
+const C = {W:560, H:500, cx:280, hy:420, px:183/19.75, three:19.75};
+const CW = 500, CH = 520;
+const ft = v => v * C.px;
+const BASE = C.hy + ft(5.25);
+const distFt = (x, y) => Math.hypot(x - C.cx, y - C.hy) / C.px;
+const isThree = (x, y) => distFt(x, y) > C.three;
+const inBounds = (x, y) => x >= C.cx - ft(25) && x <= C.cx + ft(25) && y >= BASE - ft(47) && y <= BASE;
+function zoneOf(x, y){
+  const dx = (x - C.cx) / C.px, dy = (C.hy - y) / C.px;
+  if (isThree(x, y)){
+    if (Math.abs(dx) < 6.5) return 'Top of Key 3PT';
+    if (dx <= -6.5 && dy > 4.3) return 'Left Wing 3PT';
+    if (dx >= 6.5 && dy > 4.3) return 'Right Wing 3PT';
+    return dx < 0 ? 'Left Corner 3PT' : 'Right Corner 3PT';
+  }
+  if (Math.abs(dx) <= 6 && dy >= -5.25 && dy <= 13.75) return 'Paint';
+  if (Math.abs(dx) < 6.5) return 'Top of Key Mid';
+  return dx < 0 ? 'Left Wing Mid' : 'Right Wing Mid';
+}
+function court(ctx){
+  const L = C.cx - ft(25), R = C.cx + ft(25), top = BASE - ft(47), lh = ft(6), fy = BASE - ft(19), r3 = ft(C.three);
+  ctx.lineWidth = 2; ctx.strokeStyle = '#333';
+  ctx.strokeRect(L, top, R - L, BASE - top);
+  ctx.strokeRect(C.cx - lh, fy, 2 * lh, BASE - fy);
+  ctx.beginPath(); ctx.arc(C.cx, fy, ft(6), Math.PI, 0, false); ctx.stroke();
+  ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(C.cx, fy, ft(6), 0, Math.PI, false); ctx.stroke(); ctx.setLineDash([]);
+  ctx.beginPath(); ctx.arc(C.cx, C.hy, r3, Math.PI, 0, false); ctx.stroke();
+  [C.cx - r3, C.cx + r3].forEach(x => { ctx.beginPath(); ctx.moveTo(x, C.hy); ctx.lineTo(x, BASE); ctx.stroke(); });
+  ctx.beginPath(); ctx.arc(C.cx, C.hy, ft(0.75), 0, Math.PI * 2); ctx.stroke();
+  const bb = BASE - ft(4);
+  ctx.beginPath(); ctx.moveTo(C.cx - ft(3), bb); ctx.lineTo(C.cx + ft(3), bb); ctx.stroke();
+  ctx.beginPath(); ctx.arc(C.cx, top, ft(2), 0, Math.PI, false); ctx.stroke();
+}
+const thetaFor = flip => (flip ? -1 : 1) * Math.PI / 2;   // +90deg: hoop on the WEST; -90deg: hoop on the EAST
+let THETA = Math.PI / 2;
+function mark(ctx, s){
+  const r = 6; ctx.lineWidth = 2;
+  if (s.made){ ctx.strokeStyle = 'green'; ctx.beginPath(); ctx.arc(s.x, s.y, r, 0, Math.PI * 2); ctx.stroke(); }
+  else { ctx.strokeStyle = 'red'; ctx.beginPath(); ctx.moveTo(s.x-r, s.y-r); ctx.lineTo(s.x+r, s.y+r); ctx.moveTo(s.x-r, s.y+r); ctx.lineTo(s.x+r, s.y-r); ctx.stroke(); }
+  if (s.three){
+    ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(-THETA);
+    ctx.fillStyle = '#333'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('3', -3, -10); ctx.restore();
+  }
+}
+function paint(ctx, flip, shots, pending, title){
+  THETA = thetaFor(flip);
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, CW, CH);
+  ctx.translate(CW / 2, CH / 2); ctx.rotate(THETA); ctx.translate(-C.W / 2, -C.H / 2);
+  court(ctx); shots.forEach(s => mark(ctx, s));
+  if (pending){
+    ctx.strokeStyle = '#6366f1'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(pending.x, pending.y, 9, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(pending.x, pending.y, 2, 0, Math.PI * 2); ctx.fillStyle = '#6366f1'; ctx.fill();
+  }
+  ctx.setTransform(1,0,0,1,0,0);
+  if (title){ ctx.fillStyle = '#111'; ctx.font = 'bold 14px sans-serif'; ctx.fillText(title, 10, 20); }
+}
+
+/* ============ Game state ============ */
+const EVENTS = ['OREB','DREB','STL','BLK','TO','PF','FT Made','FT Miss','Paint Touch','Beat Right','Force Jump Ball','Unforced Jump Ball','Fouls Drawn','Charge Drawn','AST'];
+let g = null;
+let ed = null;      // shot being edited on the chart: {a, x, y, made, drag}
+const v = {team:'US', sel:null, period:1, pending:null, hover:null};   // sel = player picked by pressing their # (cleared with Esc)
+const flipped = () => (v.team === 'OPP') !== !!(g && g.usDir === 'E');   // usDir: which basket YOUR team attacks ('W' default, or 'E'); the opponent attacks the other one
+const jnum = l => { const m = /^#(\d+)/.exec(l || ''); return m ? +m[1] : 9999; };
+const byJersey = (a, b) => jnum(a) - jnum(b) || String(a).localeCompare(b);
+
+function compute(game){
+  const rows = {}, pm = {}, open = {};            // open[p] = clock (sec remaining) when p's current stint began
+  const ens = p => rows[p] ??= {p, PTS:0, FGM:0, FGA:0, TPM:0, TPA:0, FTM:0, FTA:0, OREB:0, DREB:0, AST:0, STL:0, BLK:0, TO:0, PF:0, FD:0, SC:0, PM:0, SEC:0};   // FD = fouls drawn, SC = shots created (assists + created misses)
+  game.roster.forEach(l => ens(l));
+  const opp = ens('[OPP] Team');
+  const score = {US:0, OPP:0};
+  for (const a of game.actions){
+    if (a.type === 'PERIOD'){                      // minutes: starters in at the period length, everyone still on out at 0:00
+      if (a.evt === 'PERIOD START') (a.oc || []).forEach(p => open[p] = (a.len || 8) * 60);
+      else { Object.keys(open).forEach(p => ens(p).SEC += Math.max(0, open[p])); Object.keys(open).forEach(p => delete open[p]); }
+      continue;
+    }
+    if (a.type === 'SUB'){
+      if (a.evt === 'SUB IN') open[a.player] = a.clock;
+      else if (a.player in open){ ens(a.player).SEC += Math.max(0, open[a.player] - a.clock); delete open[a.player]; }
+      continue;
+    }
+    const r = a.team === 'OPP' ? opp : ens(a.player);
+    let scored = 0;
+    if (a.type === 'SHOT'){
+      r.FGA++; if (a.three) r.TPA++;
+      if (a.made){ r.FGM++; r.PTS += a.pts; scored = a.pts; if (a.three) r.TPM++; if (a.assist){ ens(a.assist).AST++; ens(a.assist).SC++; } }
+      else if (a.creator) ens(a.creator).SC++;
+    } else {
+      switch (a.evt){
+        case 'FT Made': r.FTM++; r.FTA++; r.PTS++; scored = 1; break;
+        case 'FT Miss': r.FTA++; break;
+        case 'OREB': r.OREB++; break; case 'DREB': r.DREB++; break;
+        case 'AST': r.AST++; r.SC++; break; case 'Fouls Drawn': r.FD++; break; case 'STL': r.STL++; break; case 'BLK': r.BLK++; break;
+        case 'TO': r.TO++; break; case 'PF': r.PF++; break;
+        case 'Charge Drawn': {                      // drawer gets a foul drawn; the other side gets a turnover AND a personal foul
+          r.FD++;
+          const off = a.team === 'US' ? opp : (a.victim ? ens(a.victim) : null);
+          if (off){ off.TO++; off.PF++; }
+          break; }
+      }
+    }
+    if (scored){
+      score[a.team] += scored;
+      (a.oc || []).forEach(p => { pm[p] = (pm[p] || 0) + (a.team === 'US' ? scored : -scored); });
+    }
+  }
+  Object.keys(pm).forEach(p => { if (rows[p]) rows[p].PM = pm[p]; });
+  opp.PM = score.OPP - score.US;
+  return {rows, score};
+}
+
+/* ============ Premade rosters ============ */
+const plabel = (num, name) => (num ? `#${num} ` : '') + name;
+const splitLabel = l => { const m = /^#(\d+)\s+(.*)$/.exec(l || ''); return m ? {num: m[1], name: m[2]} : {num: '', name: l}; };
+const rpLabel = p => plabel(p.num, p.name);
+const normNum = t => { t = String(t == null ? '' : t).trim().replace(/^#/, ''); return t === '' ? '' : (/^\d+$/.test(t) ? String(parseInt(t, 10)) : null); };   // '' = none, null = invalid
+const rpSort = r => r.players.sort((a, b) => (a.num === '') - (b.num === '') || (+a.num - +b.num) || a.name.localeCompare(b.name));
+const numTaken = (r, num, exceptId) => num !== '' && r.players.some(p => p.id !== exceptId && p.num === num);
+const impOpts = () => db.rosters.length
+  ? '<option value="">Import a premade roster…</option>' + db.rosters.map(r => `<option value="${r.id}">${esc(r.name)} (${r.players.length})</option>`).join('')
+  : '<option value="">No premade rosters yet</option>';
+let cr = null;                                     // premade roster currently open in the editor
+const nm = t => (g && (t === 'OPP' ? g.oppName : g.usName)) || (t === 'OPP' ? 'OPP' : 'US');   // display names; the stored keys stay 'US' / 'OPP'
+const SITE = {home: 'Home', away: 'Away', neutral: 'Neutral site'};
+const siteBadge = k => !g || !g.site ? '' : g.site === 'neutral' ? 'NEUTRAL' : ((g.site === 'home') === (k === 'US') ? 'HOME' : 'AWAY');
+
+/* ============ Views ============ */
+function route(){
+  const mg = /^#\/game\/(.+)$/.exec(location.hash), mr = /^#\/roster\/(.+)$/.exec(location.hash);
+  g = mg ? db.games.find(x => x.id === mg[1]) : null;
+  cr = !g && mr ? (db.rosters.find(x => x.id === mr[1]) || null) : null;
+  if (g){
+    g.usName ??= 'US'; g.oppName ??= 'OPP'; g.site ??= ''; g.usDir ??= 'W';
+    g.lineup ??= {court: []}; g.running ??= false; g.period ??= 1; g.periodLen ??= 8; g.curLen ??= g.periodLen;
+    Object.assign(v, {team:'US', sel:null, period:g.period, pending:null, hover:null}); resetDigits();
+    renderGame();
+  } else if (cr){ stopMic(); rpSort(cr); renderRoster(); }
+  else { stopMic(); renderList(); }
+}
+window.addEventListener('hashchange', route);
+
+function renderList(){
+  app.innerHTML = `<div class="wrap">
+    <h1>Hoops Tracker</h1>
+    <form id="newg" class="row" style="margin-bottom:12px">
+      <input id="gname" class="grow" placeholder="Game name (e.g. vs. Lincoln High)" autocomplete="off">
+      <select id="gsite" title="Are you the home or away team?"><option value="home">Home</option><option value="away">Away</option><option value="neutral">Neutral site</option></select>
+      <button class="primary">Create game</button>
+    </form>
+    <h3>Games</h3>
+    <ul class="list">${db.games.slice().reverse().map(x => `
+      <li><a href="#/game/${x.id}">${esc(x.name)}</a><span class="muted">${x.site ? SITE[x.site] + ' · ' : ''}${new Date(x.created).toLocaleString()}</span>
+      <button class="danger" data-act="delgame" data-id="${x.id}">Delete</button></li>`).join('') || '<li class="muted">No games yet. Create one above.</li>'}
+    </ul>
+    <h3 style="margin-top:22px">Premade rosters</h3>
+    <form id="newr" class="row" style="margin-bottom:12px" autocomplete="off">
+      <input id="rname" class="grow" placeholder="Roster name (e.g. Varsity 2026)">
+      <button class="primary">Create roster</button>
+    </form>
+    <ul class="list">${db.rosters.map(r => `
+      <li><a href="#/roster/${r.id}">${esc(r.name)}</a><span class="muted">${r.players.length} player${r.players.length === 1 ? '' : 's'}</span>
+      <a class="btn" href="#/roster/${r.id}">Edit</a>
+      <button class="danger" data-act="delroster" data-id="${r.id}">Delete</button></li>`).join('') || '<li class="muted">No premade rosters yet. Create one above, then import it into any game.</li>'}
+    </ul>
+    <div class="row">
+      <button data-act="backup">Backup all games (JSON)</button>
+      <label class="btn">Restore backup<input type="file" id="restore" accept=".json" hidden></label>
+    </div>
+    <p class="muted">Everything (games and rosters) is saved in this browser on this device. Use Backup to move it to another device or keep a copy.</p>
+  </div>`;
+}
+
+function drawRP(){
+  const el = document.getElementById('rplist'); if (!el) return;
+  document.getElementById('rpcount').textContent = `(${cr.players.length})`;
+  el.innerHTML = cr.players.map(p => `<div class="row" style="margin-bottom:6px">
+      <input data-rp="num" data-pid="${p.id}" value="${esc(p.num)}" placeholder="#" style="width:64px" inputmode="numeric">
+      <input data-rp="name" data-pid="${p.id}" value="${esc(p.name)}" class="grow" placeholder="Player name">
+      <button class="danger" data-act="delrp" data-id="${p.id}" title="Remove from this roster">×</button></div>`).join('')
+    || '<div class="muted">No players yet. Add some above.</div>';
+}
+function renderRoster(){
+  app.innerHTML = `<div class="wrap" style="max-width:680px">
+    <div class="row" style="margin-bottom:8px"><a href="#/">&larr; Games &amp; rosters</a></div>
+    <h2 style="margin-bottom:10px">Edit premade roster</h2>
+    <div class="card"><div class="row"><span>Name</span><input id="rtitle" class="grow" value="${esc(cr.name)}"></div></div>
+    <div class="card">
+      <h3>Add a player</h3>
+      <form id="addrp" class="row" autocomplete="off">
+        <input id="rpnum" placeholder="#" style="width:64px" inputmode="numeric">
+        <input id="rpname" class="grow" placeholder="Player name">
+        <button class="primary">Add</button>
+      </form>
+      <div class="muted" style="margin-top:6px">Type the # and press Enter, type the name and press Enter. The cursor goes back to # for the next player.</div>
+    </div>
+    <div class="card">
+      <h3>Players <span class="muted" id="rpcount"></span></h3>
+      <div id="rplist"></div>
+      <div class="muted" style="margin-top:8px">Click a number or name to change it; changes save automatically. Edits don't change games you already imported this roster into. Import it again to pick up new players.</div>
+    </div>
+  </div>`;
+  document.getElementById('rpnum').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); document.getElementById('rpname').focus(); } });
+  drawRP();
+  if (!cr.players.length) document.getElementById('rpnum').focus();
+}
+
+function renderGame(){
+  app.innerHTML = `<div class="wrap">
+    <div class="row" style="margin-bottom:8px"><a href="#/">&larr; Games</a><h2>${esc(g.name)}</h2></div>
+    <div class="grid">
+     <div>
+      <div class="card">
+        <div class="row">
+          <span class="muted">Your team</span><input id="usName" maxlength="24" style="width:190px" value="${esc(g.usName)}" title="Edit your team's name">
+          <span class="muted">Opponent</span><input id="oppName" maxlength="24" style="width:190px" value="${esc(g.oppName)}" title="Edit the opponent's name">
+          <span class="muted">Your team is</span>
+          <select id="siteSel"><option value="" ${g.site === '' ? 'selected' : ''}>Not set</option><option value="home" ${g.site === 'home' ? 'selected' : ''}>Home</option><option value="away" ${g.site === 'away' ? 'selected' : ''}>Away</option><option value="neutral" ${g.site === 'neutral' ? 'selected' : ''}>Neutral site</option></select>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <button id="periodBtn" data-act="period">Start Period</button>
+          <span id="periodState" class="pill"></span>
+          <span style="margin-left:6px">Period:</span><input id="period" type="number" min="1" value="1">
+          <span>Length (min):</span><input id="plen" type="number" min="0.5" step="0.5" value="8">
+        </div>
+        <div class="row" style="margin-top:8px">
+          <span>Team:</span>
+          <button data-act="team" data-id="US" id="tUS" class="tn">US</button>
+          <button data-act="team" data-id="OPP" id="tOPP" class="tn">OPP</button>
+          <button id="micBtn" data-act="mic" style="margin-left:auto">🎤 Voice: Off</button>
+          <button data-act="undo">Undo last</button>
+        </div>
+        <div class="muted" style="margin-top:6px">Press <kbd>Enter</kbd> to switch teams &amp; flip the court (each team attacks the opposite basket). Use <b>Swap sides</b> next to the court when the teams switch ends, e.g. at halftime.
+        Stats and shots can only be logged while a period is running (subs are always allowed). Minutes need the period length above; while a period is running, subs ask for the game clock.</div>
+        <div id="voiceInfo" class="muted" style="margin-top:6px"></div>
+        <details style="margin-top:6px"><summary class="muted" style="cursor:pointer">Voice commands</summary>
+          <div class="muted" style="margin-top:4px;line-height:1.6">
+            <b>A number = your team, no number = the opponent</b>, whichever side the chart is showing: <b>"3 foul"</b> logs a foul on #3, <b>"foul"</b> logs one on OPP.<br>
+            Your team: <b>"4 steal"</b>, <b>"3 offensive rebound"</b>, <b>"12 turnover"</b>, <b>"7 free throw made"</b>.<br>
+            Shots use the cursor position from when you started speaking: <b>"4 makes"</b>, <b>"4 misses from 5"</b> (no "from" = no passer), <b>"3 missed"</b>.<br>
+            It matches loosely: "miss / missed / misses", "foul / personal foul", "steal / stole" all work. Also: <b>"undo"</b>, <b>"swap sides"</b>.<br>
+            Opponent: <b>"miss"</b>, <b>"make"</b>, <b>"steal"</b>, <b>"foul"</b>.
+          </div></details>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:6px">
+          <span>Team: <b id="teamTxt">US</b></span><span>Attacking: <b id="dirTxt">← West</b></span><span style="padding:2px 8px;background:#eef2ff;border:1px solid #c7d2fe;border-radius:6px">Player: <b id="selTxt">—</b> <button data-act="clearsel" style="padding:0 6px;font-size:12px" title="Clear the selected player (Esc)">✕ Esc</button></span>
+          <button data-act="swapdir" title="Swap which basket each team attacks (e.g. at halftime)">⇄ Swap sides</button>
+        </div>
+        <canvas id="cv" width="${CW}" height="${CH}"></canvas>
+        <div class="info" id="info">Hover the court and press <kbd>c</kbd> (make) or <kbd>x</kbd> (miss) &mdash; or tap the court, then use the buttons.</div>
+        <div class="row"><button class="make grow" data-act="make">Make (c)</button><button class="miss grow" data-act="miss">Miss (x)</button></div>
+        <div class="muted" style="margin-top:6px">Press a player's <b>#</b> to select them (<b>Esc</b> clears). Then <b>c / x</b> only asks <b>who passed it</b> (Enter with nothing typed = no assist). With nobody selected, c / x asks who shot it first.</div>
+      </div>
+      <div class="card"><h3>Quick stats</h3><div class="muted" style="margin-bottom:6px">Goes to the selected player (press their # first). With nobody selected it asks for the # instead. (The opponent logs instantly.)</div>
+        <div class="quick">${EVENTS.map(e => `<button data-act="evt" data-id="${e}">${e}</button>`).join('')}</div>
+      </div>
+      <div class="card"><h3>Live box score — <span id="boxTitle">US</span></h3><div class="scroll" id="box"></div><div class="scroll" id="box30"></div>
+        <div class="muted" style="margin-top:6px">MIN updates when a player subs out or the period ends.</div></div>
+     </div>
+     <div>
+      <div class="card"><div class="score"><div><span class="muted" id="sLblUS">US</span><b id="sUS">0</b></div><div style="font-size:24px">—</div><div><span class="muted" id="sLblOPP">OPP</span><b id="sOPP">0</b></div></div></div>
+      <div class="card"><h3>Log</h3><ul id="log"></ul></div>
+      <div class="card" id="rosterCard">
+        <h3>Roster &amp; lineup</h3>
+        <div class="row" style="margin-bottom:4px">
+          <select id="impSel" class="grow">${impOpts()}</select>
+          <button data-act="importr">Import</button>
+        </div>
+        <div class="muted" style="margin-bottom:10px">Premade rosters are made and edited on the <a href="#/">Games page</a>. <button data-act="saver" style="padding:2px 8px;font-size:12px">Save this game's roster as premade</button></div>
+        <form id="addp" class="row" style="margin-bottom:10px" autocomplete="off">
+          <input id="pnum" placeholder="#" style="width:60px" inputmode="numeric">
+          <input id="pname" class="grow" placeholder="Player name">
+          <button>Add</button>
+        </form>
+        <div class="muted" style="margin-bottom:6px">Drag players between <b>On Court</b> and <b>Bench</b> (or tap ⇄). Drop onto a player to swap.</div>
+        <div class="row" style="margin-bottom:4px"><b>On Court</b> <span class="muted" id="courtCount"></span></div>
+        <div class="dz" data-zone="court" id="dzCourt"></div>
+        <div><b>Bench</b></div>
+        <div class="dz" data-zone="bench" id="dzBench" style="margin-top:4px"></div>
+      </div>
+      <div class="card"><h3>Export</h3>
+        <div class="row">
+          <button class="primary" data-act="csv">Download CSV</button>
+          <button data-act="boximg">Box score image</button>
+          <select id="chartPlayer"></select>
+          <button data-act="chart">Shot chart PNG</button>
+        </div>
+        <p class="muted">CSV includes every shot with <b>dist_ft</b> (feet from the rim on an NFHS court), 3PT flag and zone, play-by-play (subs, clock, period starts/ends) and the box score with minutes.</p>
+      </div>
+     </div>
+    </div>
+  </div>`;
+  const cv = document.getElementById('cv');
+  const pos = e => {
+    const r = cv.getBoundingClientRect();
+    const a = (e.clientX - r.left) * CW / r.width - CW / 2, b = (e.clientY - r.top) * CH / r.height - CH / 2;
+    const th = thetaFor(flipped()), cos = Math.cos(th), sin = Math.sin(th);
+    return {x: C.W / 2 + a * cos + b * sin, y: C.H / 2 - a * sin + b * cos};
+  };
+  const clampPt = p => ({x: Math.min(C.cx + ft(25), Math.max(C.cx - ft(25), p.x)), y: Math.min(BASE, Math.max(BASE - ft(47), p.y))});
+  cv.addEventListener('pointerdown', e => {
+    if (!ed) return;
+    e.preventDefault(); const p = clampPt(pos(e)); ed.x = p.x; ed.y = p.y; ed.drag = true;
+    try { cv.setPointerCapture(e.pointerId); } catch (_) {}
+    drawEdit();
+  });
+  cv.addEventListener('pointermove', e => { if (ed && ed.drag){ const p = clampPt(pos(e)); ed.x = p.x; ed.y = p.y; drawEdit(); } });
+  const endDrag = () => { if (ed) ed.drag = false; };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('click', e => { if (ed) return; const p = pos(e); v.pending = inBounds(p.x, p.y) ? p : null; refresh(); });
+  cv.addEventListener('mousemove', e => {
+    if (ed) return;
+    const p = pos(e);
+    v.hover = inBounds(p.x, p.y) ? p : null; if (v.hover) lastHover = {pos: p, t: Date.now()};      // c / x use this spot
+    if (v.hover && !v.pending) document.getElementById('info').textContent = `${distFt(p.x, p.y).toFixed(1)} ft${isThree(p.x, p.y) ? ' · 3PT' : ''} — press c (make) or x (miss)`;
+  });
+  cv.addEventListener('mouseleave', () => { if (!modalOpen) v.hover = null; });   // a prompt opening over the court isn't the mouse leaving it
+  const per = document.getElementById('period'), pl = document.getElementById('plen');
+  per.addEventListener('input', e => { v.period = Math.max(1, parseInt(e.target.value) || 1); g.period = v.period; save(); });
+  pl.addEventListener('input', e => { const n = parseFloat(e.target.value); if (n > 0){ g.periodLen = n; save(); } });
+  [per, pl].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); i.blur(); } }));
+  document.getElementById('pnum').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); document.getElementById('pname').focus(); } });
+  refresh(); setMicUI();
+}
+
+function drawEdit(){                                    // chart while a shot is being edited: only that shot, ringed, draggable
+  const cv = document.getElementById('cv'); if (!cv) return;
+  const t = isThree(ed.x, ed.y);
+  paint(cv.getContext('2d'), flipped(), [{x: ed.x, y: ed.y, made: ed.made, three: t}], {x: ed.x, y: ed.y});
+  const txt = `${distFt(ed.x, ed.y).toFixed(1)} ft · ${t ? '3PT' : '2PT'} · ${zoneOf(ed.x, ed.y)}`;
+  document.getElementById('info').textContent = `Editing shot — drag it (or click a new spot): ${txt}`;
+  const loc = document.getElementById('eloc'); if (loc) loc.textContent = 'Now: ' + txt;
+}
+function refresh(){
+  const {rows, score} = compute(g);
+  const us = v.team === 'US';
+  document.getElementById('tUS').className = 'tn' + (us ? ' on' : '');
+  document.getElementById('tUS').textContent = nm('US'); document.getElementById('tOPP').textContent = nm('OPP');
+  document.getElementById('sLblUS').textContent = nm('US'); document.getElementById('sLblOPP').textContent = nm('OPP');
+  document.getElementById('tOPP').className = 'tn' + (us ? '' : ' on');
+  const rc = document.getElementById('rosterCard');
+  rc.classList.toggle('disabled', !us);
+  rc.inert = !us;                      // also blocks Tab/keyboard focus while grayed out
+  rc.title = us ? '' : 'Roster & subs are disabled while the opponent is selected';
+  document.getElementById('teamTxt').textContent = nm(v.team);
+  document.getElementById('dirTxt').textContent = flipped() ? 'East →' : '← West';
+  document.getElementById('selTxt').textContent = us ? (v.sel || '—') : '—';
+  document.getElementById('sUS').textContent = score.US;
+  document.getElementById('sOPP').textContent = score.OPP;
+  document.getElementById('boxTitle').textContent = nm(v.team);
+
+  const pb = document.getElementById('periodBtn'), ps = document.getElementById('periodState');
+  const pi = document.getElementById('period'), pl = document.getElementById('plen');
+  pb.textContent = g.running ? `End Period ${v.period}` : `Start Period ${v.period}`;
+  pb.className = g.running ? 'end' : 'start';
+  ps.textContent = g.running ? `Q${v.period} live` : 'Period not running';
+  ps.className = 'pill' + (g.running ? ' live' : '');
+  if (document.activeElement !== pi) pi.value = v.period;
+  if (document.activeElement !== pl) pl.value = g.running ? g.curLen : g.periodLen;
+  pl.disabled = g.running;                       // length is locked in when the period starts
+
+  const roster = g.roster.slice().sort(byJersey);
+  const court = g.lineup.court.filter(l => g.roster.includes(l));
+  const bench = roster.filter(l => !court.includes(l));
+  const prow = l => `<div class="prow${l === v.sel ? ' sel' : ''}" draggable="true" data-label="${esc(l)}" data-act="selp" data-id="${esc(l)}">
+      <span class="grow">${esc(l)}</span>
+      <button data-act="swap" data-id="${esc(l)}" title="Move between court and bench">⇄</button>
+      <button data-act="editp" data-id="${esc(l)}" title="Edit number / name">✎</button>
+      <button class="danger" data-act="delp" data-id="${esc(l)}" title="Remove from roster">×</button></div>`;
+  document.getElementById('dzCourt').innerHTML = court.map(prow).join('') || '<div class="empty">Drag your starters here</div>';
+  document.getElementById('dzBench').innerHTML = bench.map(prow).join('') || '<div class="empty">Add players above</div>';
+  document.getElementById('courtCount').textContent = `(${court.length}/5)`;
+  const cp = document.getElementById('chartPlayer'), keep = cp.value;
+  cp.innerHTML = '<option value="ALL">All players</option>' + roster.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
+  cp.value = keep && [...cp.options].some(o => o.value === keep) ? keep : 'ALL';
+
+  const list = us ? [...court.slice().sort(byJersey), ...bench] : ['[OPP] Team'];
+  document.getElementById('box').innerHTML = `<table><thead><tr>${['Player','MIN','PTS','FG','3PT','FT','OREB','REB','AST','STL','BLK','TO','PF','FD','SC','+/-'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+    ${list.map(p => { const r = rows[p]; return `<tr><td>${esc(p === '[OPP] Team' ? nm('OPP') + ' (team)' : p)}</td><td>${p === '[OPP] Team' ? '—' : mmss(r.SEC)}</td><td>${r.PTS}</td><td>${r.FGM}-${r.FGA}</td><td>${r.TPM}-${r.TPA}</td><td>${r.FTM}-${r.FTA}</td><td>${r.OREB}</td><td>${r.OREB + r.DREB}</td><td>${r.AST}</td><td>${r.STL}</td><td>${r.BLK}</td><td>${r.TO}</td><td>${r.PF}</td><td>${r.FD}</td><td>${r.SC}</td><td>${r.PM}</td></tr>`; }).join('')}</tbody></table>`;
+
+  document.getElementById('box30').innerHTML = us ? `<h4 style="margin:12px 0 4px;font-size:14px">${esc(nm('US'))} — per 30 minutes</h4><table><thead><tr>${['Player','MIN',...P30_LABELS].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
+    ${list.map(pl => { const r = rows[pl]; return `<tr><td>${esc(pl)}</td><td>${mmss(r.SEC)}</td>${p30cells(r).map(c => `<td>${c}</td>`).join('')}</tr>`; }).join('')}</tbody></table>
+    <div class="muted" style="margin-top:4px">Counting stats ÷ minutes × 30 (needs minutes, which update on subs and period ends). FG% and 3P% are shown as plain percentages.</div>` : '';
+  const logEl = document.getElementById('log');
+  let su = 0, so = 0;                              // running score after each entry (US – OPP)
+  const scored = g.actions.map(a => {
+    const pts = a.type === 'SHOT' ? (a.pts || 0) : (a.evt === 'FT Made' ? 1 : 0);
+    if (a.team === 'US') su += pts; else if (a.team === 'OPP') so += pts;
+    return {a, sc: `${su}-${so}`, tip: `${nm('US')} ${su} – ${nm('OPP')} ${so}`};
+  });
+  logEl.innerHTML = scored.reverse().map(({a, sc, tip}) => {
+    const del = (a.type === 'SHOT' || a.type === 'EVENT') ? `<button class="danger" data-act="dela" data-id="${a.id}" title="Delete this entry">×</button>` : '';
+    const edit = (a.type === 'SHOT' || a.type === 'EVENT' || a.type === 'SUB') ? `<button data-act="edita" data-id="${a.id}" title="Edit this entry">✎</button>` : '';
+    return `<li><span>${esc(describe(a))}</span><span class="lsc" title="${esc(tip)}">${sc}</span>${edit}${del}</li>`;
+  }).join('') || '<li class="muted">Nothing logged yet.</li>';
+  logEl.scrollTop = 0;
+
+  if (ed) return drawEdit();
+  const shots = g.actions.filter(a => a.type === 'SHOT' && a.team === v.team);
+  paint(document.getElementById('cv').getContext('2d'), flipped(), shots, v.pending);
+  if (v.pending){
+    const d = distFt(v.pending.x, v.pending.y), t = isThree(v.pending.x, v.pending.y);
+    document.getElementById('info').textContent = `Marked: ${d.toFixed(1)} ft · ${t ? '3PT' : '2PT'} · ${zoneOf(v.pending.x, v.pending.y)}`;
+  }
+}
+
+function describe(a){
+  if (a.type === 'PERIOD') return `Q${a.period} — ${a.evt}${a.evt === 'PERIOD START' ? ` (${a.len} min)` : ''}`;
+  if (a.type === 'SUB') return `Q${a.period} ${a.evt} — ${a.player} @ ${mmss(a.clock)}`;
+  const who = a.team === 'OPP' ? nm('OPP') + ' (team)' : a.player;
+  if (a.type === 'SHOT'){
+    const tail = a.team === 'OPP' ? '' : a.made ? (a.assist ? ` · AST ${a.assist}` : '') : (a.creator ? ` · CREATED BY ${a.creator}` : '');
+    return `Q${a.period} ${a.three ? 3 : 2}pt ${a.made ? 'Make' : 'Miss'} (${a.dist} ft) — ${who}${tail}`;
+  }
+  const ch = a.evt === 'Charge Drawn' ? ` · TO+PF on ${a.team === 'US' ? nm('OPP') : (a.victim || 'untracked')}` : '';
+  return `Q${a.period} ${a.evt} — ${who}${ch}`;
+}
+
+/* ============ Prompt modal (type a number, press Enter) ============ */
+let modalOpen = false, lastModalClose = 0;
+function ask({title, sub, placeholder, inputmode, validate, mask, initial}){
+  return new Promise(resolve => {
+    modalOpen = true;
+    const ov = document.createElement('div'); ov.className = 'ov';
+    ov.innerHTML = `<div class="modal"><h3 id="mT"></h3><div class="muted" id="mS"></div>
+      <input id="mIn" autocomplete="off" inputmode="${inputmode || 'text'}" placeholder="${esc(placeholder || '')}">
+      <div class="err" id="mE"></div><div class="muted">Enter = confirm &nbsp;·&nbsp; Esc = cancel</div></div>`;
+    document.body.appendChild(ov);
+    ov.querySelector('#mT').textContent = title; ov.querySelector('#mS').textContent = sub || '';
+    const inp = ov.querySelector('#mIn'), err = ov.querySelector('#mE');
+    let getVal = () => inp.value.trim();
+    if (mask){                                   // mask = number of minute digits; the ":" is already there
+      let buf = '';
+      const total = mask + 2;
+      const render = () => {
+        const d = buf.padEnd(total, '_');
+        inp.value = d.slice(0, mask) + ':' + d.slice(mask);
+        const pos = buf.length <= mask ? buf.length : buf.length + 1;
+        try { inp.setSelectionRange(pos, pos); } catch (_) {}
+      };
+      inp.classList.add('clk');
+      render();
+      inp.addEventListener('beforeinput', e => {
+        e.preventDefault();
+        if (e.inputType && e.inputType.startsWith('delete')) buf = buf.slice(0, -1);
+        else if (e.data) buf = (buf + e.data.replace(/\D/g, '')).slice(0, total);
+        err.textContent = ''; render();
+      });
+      inp.addEventListener('paste', e => {
+        e.preventDefault();
+        buf = (buf + ((e.clipboardData && e.clipboardData.getData('text')) || '').replace(/\D/g, '')).slice(0, total); render();
+      });
+      inp.addEventListener('click', render);
+      getVal = () => buf;
+    }
+    if (initial != null && !mask) inp.value = String(initial);
+    inp.focus(); if (initial) inp.select();
+    const done = val => { ov.remove(); modalOpen = false; lastModalClose = Date.now(); resolve(val); };
+    inp.addEventListener('keydown', e => {
+      e.stopPropagation();                       // never let the prompt's Enter reach the court-flip hotkey
+      if (e.key === 'Enter'){ e.preventDefault(); const r = validate(getVal()); if (r.error){ err.textContent = r.error; return; } done(r.value); }
+      else if (e.key === 'Escape'){ e.preventDefault(); done(null); }
+      else err.textContent = '';
+    });
+    ov.addEventListener('mousedown', e => { if (e.target === ov) done(null); });
+  });
+}
+/* ============ Edit a logged entry (shot, stat or sub clock) ============ */
+function editAction(id){
+  const a = g.actions.find(x => x.id === id);
+  if (!a || modalOpen) return;
+  const roster = g.roster.slice().sort(byJersey);
+  const sel = (name, cur, opts, blank) => `<select name="${name}">${blank != null ? `<option value="">${esc(blank)}</option>` : ''}${opts.map(o => `<option value="${esc(o)}"${o === cur ? ' selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+  const row = (lab, html) => `<label class="erow"><span>${lab}</span>${html}</label>`;
+  const us = a.team === 'US';
+  let title, body = row('Period', `<input name="period" type="number" min="1" max="12" value="${a.period}">`);
+  if (a.type === 'SHOT'){
+    title = `Edit ${us ? 'shot' : nm('OPP') + ' shot'}`;
+    body = row('Result', sel('made', a.made ? 'Make' : 'Miss', ['Make', 'Miss'])) +
+           (us ? row('Shooter', sel('player', a.player, roster)) + row('Passer <small class="muted">(assist / created)</small>', sel('passer', (a.made ? a.assist : a.creator) || '', roster, 'none')) : '') +
+           body + `<div class="muted" id="eloc"></div><div class="muted">Drag the marker on the court (or click a new spot) to fix where the shot was taken.</div>`;
+  } else if (a.type === 'EVENT'){
+    title = 'Edit stat';
+    body = row('Stat', sel('evt', a.evt, EVENTS)) + (us ? row('Player', sel('player', a.player, roster)) : '') +
+           row('Opponent player (charges only)', sel('victim', a.victim || '', roster, 'none')) + body;
+  } else {
+    title = `Edit ${a.evt.toLowerCase()} — ${a.player}`;
+    body += row('Game clock', `<input name="clock" value="${mmss(a.clock)}" placeholder="m:ss">`);
+  }
+  const isShot = a.type === 'SHOT';
+  if (isShot){ v.team = a.team; v.pending = null; v.hover = null; ed = {a, x: a.x, y: a.y, made: a.made, drag: false}; }
+  modalOpen = true;
+  const ov = document.createElement('div'); ov.className = 'ov' + (isShot ? ' float' : '');
+  ov.innerHTML = `<div class="modal"><h3></h3><form>${body}<div class="err"></div>
+    <div class="ebtns"><button type="button" data-x="cancel">Cancel (Esc)</button><button type="submit" class="primary">Save (Enter)</button></div></form></div>`;
+  ov.querySelector('h3').textContent = title;
+  document.body.appendChild(ov);
+  const f = ov.querySelector('form'), err = ov.querySelector('.err');
+  const done = () => { ov.remove(); modalOpen = false; lastModalClose = Date.now(); if (ed){ ed = null; const c = document.getElementById('cv'); if (c){ c.style.touchAction = ''; c.style.cursor = ''; } refresh(); } };
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const d = Object.fromEntries(new FormData(f));
+    const period = parseInt(d.period, 10);
+    if (!(period >= 1)) return err.textContent = 'Period must be 1 or higher.';
+    if (a.type === 'SHOT'){
+      const made = d.made === 'Make', passer = d.passer || null;
+      const nx = +ed.x.toFixed(1), ny = +ed.y.toFixed(1), th = isThree(nx, ny);
+      if (us && passer && passer === d.player) return err.textContent = "The passer can't be the shooter.";
+      Object.assign(a, {made, x: nx, y: ny, three: th, pts: made ? (th ? 3 : 2) : 0, dist: +distFt(nx, ny).toFixed(1), zone: zoneOf(nx, ny)});
+      if (us){ a.player = d.player; a.assist = made ? passer : null; a.creator = made ? null : passer; }
+    } else if (a.type === 'EVENT'){
+      a.evt = d.evt; if (us) a.player = d.player;
+      if (d.victim && a.evt === 'Charge Drawn') a.victim = d.victim; else delete a.victim;
+    } else {
+      const m = /^(\d{1,2}):([0-5]\d)$/.exec((d.clock || '').trim());
+      if (!m) return err.textContent = 'Clock must look like 3:42.';
+      a.clock = (+m[1]) * 60 + (+m[2]);
+    }
+    a.period = period;
+    done(); save(); refresh();
+  });
+  f.addEventListener('keydown', e => {
+    e.stopPropagation();
+    if (e.key === 'Escape'){ e.preventDefault(); done(); }
+    else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON'){ e.preventDefault(); f.requestSubmit(); }
+  });
+  ov.querySelector('[data-x=cancel]').addEventListener('click', done);
+  ov.addEventListener('mousedown', e => { if (e.target === ov) done(); });
+  if (isShot){
+    const cv = document.getElementById('cv'); cv.style.touchAction = 'none'; cv.style.cursor = 'grab';
+    f.elements.made.addEventListener('change', () => { ed.made = f.elements.made.value === 'Make'; drawEdit(); });
+    refresh();
+  }
+  (f.querySelector('select, input') || f).focus();
+}
+function findPlayer(txt){
+  const t = txt.replace(/^#/, '').trim(); if (!t) return null;
+  if (/^\d+$/.test(t)) return g.roster.find(l => { const m = /^#(\d+)/.exec(l); return m && +m[1] === +t; }) || null;
+  const m = g.roster.filter(l => l.toLowerCase().includes(t.toLowerCase())); return m.length === 1 ? m[0] : null;
+}
+const askPlayer = (title, sub, optional, exclude) => ask({
+  title, sub, inputmode: 'numeric', placeholder: optional ? '# (Enter = no one)' : 'Jersey #',
+  validate: txt => {
+    if (!txt) return optional ? {value: ''} : {error: 'Type a jersey number'};
+    const p = findPlayer(txt);
+    if (!p) return {error: `No player "${txt}" on the roster`};
+    if (exclude && p === exclude) return {error: "The passer can't be the shooter"};
+    return {value: p};
+  }
+});
+const askClock = desc => {
+  const mask = Math.max(1, String(Math.floor(g.curLen)).length);
+  return ask({
+    title: `Sub: ${desc}`,
+    sub: `Time left on the clock (Q${v.period}, period is ${mmss(g.curLen * 60)}). Type digits only: 3 4 2 \u2192 3:42. Just the minutes \u2192 e.g. 3 = 3:00.`,
+    inputmode: 'numeric', mask,
+    validate: d => {
+      if (!d) return {error: 'Type the time left, like 342 for 3:42'};
+      const mm = parseInt(d.slice(0, mask), 10), ss = parseInt(d.slice(mask).padEnd(2, '0'), 10);
+      if (ss > 59) return {error: 'Seconds must be 00\u201359'};
+      const t = mm * 60 + ss;
+      if (t > g.curLen * 60) return {error: `That is longer than the period (${mmss(g.curLen * 60)})`};
+      return {value: t};
+    }
+  });
+};
+
+/* ============ Actions ============ */
+const oc = () => g.lineup.court.slice();
+
+let digitBuf = '', digitTimer = null;
+function resetDigits(){ digitBuf = ''; clearTimeout(digitTimer); digitTimer = null; }
+function setSel(label){ v.sel = label || null; resetDigits(); refresh(); }
+function clearSel(){ resetDigits(); v.sel = null; v.pending = null; refresh(); }
+function commitDigits(){
+  const b = digitBuf; resetDigits();
+  if (!b) return;
+  const l = findPlayer(b);
+  if (l) setSel(l); else { toast(`No player #${parseInt(b, 10)} on the roster`); refresh(); }
+}
+function digitPress(d){                       // multi-digit numbers: waits briefly only if a longer number could still match
+  digitBuf = (digitBuf + d).slice(0, 3); clearTimeout(digitTimer);
+  const exact = findPlayer(digitBuf);
+  const longer = g.roster.some(l => { const n = splitLabel(l).num; return n.length > digitBuf.length && n.startsWith(digitBuf); });
+  if (!longer) return commitDigits();         // exact match -> select now; no match -> say so now
+  document.getElementById('selTxt').textContent = `#${digitBuf}…`;
+  digitTimer = setTimeout(commitDigits, 700);
+}
+function needPeriod(){ if (g && !g.running){ toast('Start the period first — only subs can be logged until then'); return true; } return false; }
+async function shotFlow(made){
+  if (modalOpen || !g) return;
+  if (needPeriod()) return;
+  const p = v.hover || v.pending;                       // cursor spot, or the spot you tapped
+  if (!p) return toast('Move the cursor onto the court (or tap it) first');
+  v.pending = {x: p.x, y: p.y}; refresh();
+  let shooter = null, passer = null;
+  if (v.team === 'US'){
+    const d = distFt(p.x, p.y), what = `${made ? 'Make' : 'Miss'} · ${d.toFixed(1)} ft · ${isThree(p.x, p.y) ? '3PT' : '2PT'}`;
+    const onC = g.roster.filter(l => g.lineup.court.includes(l)).sort(byJersey).join('   ');
+    shooter = v.sel || await askPlayer(`${what} — who shot it?`, onC ? `On court: ${onC}` : "Type the shooter's jersey number", false);
+    if (shooter === null){ v.pending = null; refresh(); return; }
+    passer = await askPlayer(v.sel ? `${what} — ${shooter}: who passed it?` : 'Who passed it?', 'Press Enter with nothing typed if no one did.', true, shooter);
+    if (passer === null){ v.pending = null; refresh(); return; }
+  }
+  commitShot(made, p, shooter, passer);
+}
+async function evt(name){
+  if (modalOpen) return;
+  if (needPeriod()) return;
+  let player = null;
+  if (v.team === 'US'){
+    const onC = g.roster.filter(l => g.lineup.court.includes(l)).sort(byJersey).join('   ');
+    player = v.sel || await askPlayer(`${name} — who?`, onC ? `On court: ${onC}` : "Type the player's jersey number", false);
+    if (player === null) return;
+  }
+  let victim = null;
+  if (name === 'Charge Drawn' && v.team === 'OPP'){       // OPP drew it: which of our players was called for it?
+    const onC = g.roster.filter(l => g.lineup.court.includes(l)).sort(byJersey).join('   ');
+    victim = await askPlayer(`${nm('OPP')} drew a charge — which of your players committed it?`, (onC ? `On court: ${onC}. ` : '') + 'Enter with nothing typed = not tracked.', true);
+    if (victim === null) return;
+    victim = victim || null;
+  }
+  logEvent(name, player, victim);
+  toast(`${name} — ${player || nm('OPP')}${name === 'Charge Drawn' ? ' (TO + PF on ' + (v.team === 'US' ? nm('OPP') : (victim || 'no one tracked')) + ')' : ''}`, 1800);
+}
+function commitShot(made, p, shooter, passer, team = v.team){
+  if (needPeriod()) return;
+  const us = team === 'US', three = isThree(p.x, p.y);
+  g.actions.push({
+    id: uid(), t: new Date().toISOString(), period: v.period, team, type: 'SHOT',
+    player: us ? shooter : null, assist: us && made ? (passer || null) : null, creator: us && !made ? (passer || null) : null,
+    x: +p.x.toFixed(1), y: +p.y.toFixed(1), made, three, pts: made ? (three ? 3 : 2) : 0,
+    dist: +distFt(p.x, p.y).toFixed(1), zone: zoneOf(p.x, p.y), oc: oc()
+  });
+  v.pending = null; save(); refresh();
+}
+function logEvent(name, player, victim, team = v.team){
+  if (needPeriod()) return;
+  g.actions.push({id: uid(), t: new Date().toISOString(), period: v.period, team, type: 'EVENT', evt: name, player: team === 'US' ? player : null, ...(victim ? {victim} : {}), oc: oc()});
+  save(); refresh();
+}
+function switchTeam(team){ v.team = team; v.pending = null; v.hover = null; v.sel = null; resetDigits(); refresh(); }
+
+/* ---- lineup (subs are logged, with a game clock, only while a period is running) ---- */
+function sub(kind, label, grp, clock){
+  const c = g.lineup.court;
+  if (kind === 'IN'){ if (!c.includes(label)) c.push(label); }
+  else { const i = c.indexOf(label); if (i >= 0) c.splice(i, 1); }
+  if (g.running) g.actions.push({id: uid(), t: new Date().toISOString(), period: v.period, team: 'US', type: 'SUB', evt: 'SUB ' + kind, player: label, clock, grp, oc: oc()});
+}
+async function dropLabel(label, zone, target){
+  if (v.team !== 'US' || !label || !g.roster.includes(label) || modalOpen) return;
+  const court = g.lineup.court, dIn = court.includes(label);
+  let plan;
+  if (target && target !== label){
+    const tIn = court.includes(target);
+    if (dIn === tIn) return;
+    plan = [['OUT', dIn ? label : target], ['IN', dIn ? target : label]];
+  } else if (zone === 'court' && !dIn){
+    if (court.length >= 5) return toast('5 players are already on the court. Drop onto a player to swap.');
+    plan = [['IN', label]];
+  } else if (zone === 'bench' && dIn) plan = [['OUT', label]];
+  else return;
+  let clock = null;
+  if (g.running){
+    const ins = plan.filter(x => x[0] === 'IN').map(x => x[1]), outs = plan.filter(x => x[0] === 'OUT').map(x => x[1]);
+    clock = await askClock([ins.length ? 'IN ' + ins.join(', ') : '', outs.length ? 'OUT ' + outs.join(', ') : ''].filter(Boolean).join('  /  '));
+    if (clock === null) return;
+  }
+  const grp = uid();
+  plan.forEach(([k, l]) => sub(k, l, grp, clock));
+  save(); refresh();
+}
+function revertSub(a){
+  const c = g.lineup.court;
+  if (a.evt === 'SUB IN'){ const i = c.indexOf(a.player); if (i >= 0) c.splice(i, 1); }
+  else if (!c.includes(a.player)) c.push(a.player);
+}
+
+function relabel(old, neu){                         // rename a player everywhere so history stays attached to them
+  const sw = l => (l === old ? neu : l);
+  g.roster = g.roster.map(sw); g.lineup.court = g.lineup.court.map(sw); if (v.sel === old) v.sel = neu;
+  g.actions.forEach(a => { ['player', 'assist', 'creator', 'victim'].forEach(k => { if (a[k] === old) a[k] = neu; }); if (a.oc) a.oc = a.oc.map(sw); });
+}
+
+const act = {
+  selp: id => { v.sel = v.sel === id ? null : id; resetDigits(); refresh(); },
+  clearsel: () => clearSel(),
+  swapdir: () => {
+    g.usDir = g.usDir === 'E' ? 'W' : 'E'; v.pending = null; v.hover = null; save(); refresh();
+    toast(`${nm('US')} now attacks the ${g.usDir === 'E' ? 'east' : 'west'} basket, ${nm('OPP')} the ${g.usDir === 'E' ? 'west' : 'east'}`);
+  },
+  delroster: id => {
+    const r = db.rosters.find(x => x.id === id);
+    if (r && confirm(`Delete the roster "${r.name}"? Games that already imported it keep their players.`)){ db.rosters = db.rosters.filter(x => x.id !== id); save(); renderList(); }
+  },
+  delrp: id => {
+    const p = cr && cr.players.find(x => x.id === id);
+    if (p && confirm(`Remove ${rpLabel(p)} from this roster?`)){ cr.players = cr.players.filter(x => x.id !== id); save(); drawRP(); }
+  },
+  importr: () => {
+    const r = db.rosters.find(x => x.id === document.getElementById('impSel').value);
+    if (!r) return toast('Choose a premade roster first');
+    if (!r.players.length) return toast('That roster has no players yet');
+    const added = [], skipped = [], used = new Map();
+    g.roster.forEach(l => { const n = splitLabel(l).num; if (n !== '') used.set(n, l); });
+    for (const p of r.players){
+      const label = rpLabel(p);
+      if (g.roster.includes(label)){ skipped.push(`${label} (already here)`); continue; }
+      if (p.num !== '' && used.has(p.num)){ skipped.push(`${label} (#${p.num} is already ${used.get(p.num)})`); continue; }
+      g.roster.push(label); added.push(label); if (p.num !== '') used.set(p.num, label);
+    }
+    save(); refresh();
+    toast(`Imported ${added.length} player${added.length === 1 ? '' : 's'}` + (skipped.length ? ` · skipped ${skipped.length}: ${skipped.join(', ')}` : ''), skipped.length ? 6000 : 2200);
+  },
+  saver: async () => {
+    if (modalOpen) return;
+    if (!g.roster.length) return toast('Add some players first');
+    const name = await ask({title: 'Save this roster as a premade roster', sub: 'Give it a name, like "Varsity 2026".', placeholder: 'Roster name', initial: g.name,
+      validate: t => t ? {value: t} : {error: 'Type a name'}});
+    if (name === null) return;
+    const r = {id: uid(), name, players: g.roster.map(splitLabel).map(x => ({id: uid(), num: x.num, name: x.name}))};
+    rpSort(r); db.rosters.push(r); save();
+    const sel = document.getElementById('impSel'); if (sel) sel.innerHTML = impOpts();
+    toast(`Saved "${name}". Find it on the Games page.`);
+  },
+  editp: async id => {
+    if (modalOpen) return;
+    const old = id, cur = splitLabel(old), others = g.roster.filter(l => l !== old);
+    const num = await ask({title: `Edit jersey # — ${old}`, sub: 'Leave empty for no number. Enter = next · Esc = cancel.', placeholder: '#', inputmode: 'numeric', initial: cur.num,
+      validate: t => {
+        const n = normNum(t); if (n === null) return {error: 'Numbers only'};
+        const clash = n !== '' && others.find(l => splitLabel(l).num === n);
+        return clash ? {error: `#${n} is already used by ${clash}`} : {value: n};
+      }});
+    if (num === null) return;
+    const name = await ask({title: 'Edit name', sub: num ? `Jersey #${num}` : 'No jersey number', placeholder: 'Player name', initial: cur.name,
+      validate: t => t ? {value: t} : {error: 'Type a name'}});
+    if (name === null) return;
+    const neu = plabel(num, name);
+    if (neu === old) return;
+    if (others.includes(neu)) return toast('Another player already has that number and name');
+    relabel(old, neu); save(); refresh(); toast(`Updated ${neu}`);
+  },
+  delgame: id => { if (confirm('Delete this game and all its stats?')){ db.games = db.games.filter(x => x.id !== id); save(); renderList(); } },
+  team: id => switchTeam(id),
+  period: () => {
+    if (!g.running){
+      if (g.lineup.court.length < 5 && !confirm(`Only ${g.lineup.court.length} player(s) on the court. Start the period anyway?`)) return;
+      g.running = true; g.curLen = g.periodLen;
+      g.actions.push({id: uid(), t: new Date().toISOString(), period: v.period, team: 'US', type: 'PERIOD', evt: 'PERIOD START', len: g.curLen, clock: g.curLen * 60, oc: oc()});
+    } else {
+      g.running = false;
+      g.actions.push({id: uid(), t: new Date().toISOString(), period: v.period, team: 'US', type: 'PERIOD', evt: 'PERIOD END', len: g.curLen, clock: 0, oc: oc()});
+      v.period++; g.period = v.period;
+    }
+    save(); refresh();
+  },
+  mic: () => (micOn ? stopMic() : startMic()),
+  undo: () => {
+    const a = g.actions.pop();
+    if (!a) return toast('Nothing to undo');
+    if (a.type === 'SUB'){
+      revertSub(a);
+      if (a.grp) while (g.actions.length && g.actions[g.actions.length - 1].grp === a.grp) revertSub(g.actions.pop());
+    } else if (a.type === 'PERIOD'){
+      if (a.evt === 'PERIOD START') g.running = false;
+      else { g.running = true; v.period = a.period; g.period = a.period; }
+    }
+    save(); refresh();
+  },
+  swap: id => dropLabel(id, g.lineup.court.includes(id) ? 'bench' : 'court'),
+  delp: id => {
+    if (!confirm(`Remove ${id} from the roster? Their logged stats stay.`)) return;
+    g.roster = g.roster.filter(l => l !== id); g.lineup.court = g.lineup.court.filter(l => l !== id);
+    if (v.sel === id) v.sel = null;
+    save(); refresh();
+  },
+  make: () => shotFlow(true), miss: () => shotFlow(false), evt,
+  edita: id => editAction(id),
+  dela: id => { g.actions = g.actions.filter(a => a.id !== id); save(); refresh(); },
+  csv: () => exportCSV(), chart: () => exportChart(), boximg: () => exportBoxImage(),
+  backup: () => download(new Blob([JSON.stringify(db, null, 1)], {type:'application/json'}), 'hoops-tracker-backup.json')
+};
+app.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b && act[b.dataset.act]){ act[b.dataset.act](b.dataset.id); if (b.tagName === 'BUTTON') b.blur(); }
+});
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  if (e.target.id === 'newg'){
+    const name = document.getElementById('gname').value.trim() || 'Untitled Game';
+    const ng = {id: uid(), name, created: new Date().toISOString(), usName: 'US', oppName: 'OPP', site: document.getElementById('gsite').value, roster: [], actions: [], lineup: {court: []}, running: false, period: 1, periodLen: 8, curLen: 8};
+    db.games.push(ng); save(); location.hash = '#/game/' + ng.id;
+  } else if (e.target.id === 'newr'){
+    const r = {id: uid(), name: document.getElementById('rname').value.trim() || 'New roster', players: []};
+    db.rosters.push(r); save(); location.hash = '#/roster/' + r.id;
+  } else if (e.target.id === 'addrp' && cr){
+    const numEl = document.getElementById('rpnum'), nameEl = document.getElementById('rpname');
+    const n = normNum(numEl.value), name = nameEl.value.trim();
+    if (n === null){ toast('Jersey # must be a number'); numEl.focus(); numEl.select(); return; }
+    if (!name){ toast('Enter a name, then press Enter'); nameEl.focus(); return; }
+    if (numTaken(cr, n)){ toast(`#${n} is already on this roster`); numEl.focus(); numEl.select(); return; }
+    cr.players.push({id: uid(), num: n, name}); rpSort(cr); save();
+    numEl.value = ''; nameEl.value = ''; drawRP(); numEl.focus();
+  } else if (e.target.id === 'addp'){
+    const numEl = document.getElementById('pnum'), nameEl = document.getElementById('pname');
+    const n = numEl.value.trim().replace(/^#/, ''), name = nameEl.value.trim();
+    if (!name){ toast('Enter a name, then press Enter'); nameEl.focus(); return; }
+    const label = (n ? `#${n} ` : '') + name;
+    if (g.roster.includes(label)){ toast('That player is already on the roster'); return; }
+    g.roster.push(label); save();
+    numEl.value = ''; nameEl.value = ''; refresh();
+    numEl.focus();
+  }
+});
+app.addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'restore'){
+    const f = t.files[0]; if (!f) return;
+    const rd = new FileReader();
+    rd.onload = () => { try { const d = JSON.parse(rd.result); if (!Array.isArray(d.games)) throw 0; if (confirm('Replace all games and rosters in this browser with the backup?')){ db = d; db.rosters ??= []; save(); renderList(); } } catch (_) { alert('That file is not a valid backup.'); } };
+    rd.readAsText(f);
+    return;
+  }
+  if (g && (t.id === 'usName' || t.id === 'oppName')){
+    const key = t.id === 'usName' ? 'usName' : 'oppName', n = t.value.trim();
+    if (!n){ toast('A team needs a name'); t.value = g[key]; return; }
+    g[key] = n; t.value = n; save(); refresh(); return;
+  }
+  if (g && t.id === 'siteSel'){ g.site = t.value; save(); refresh(); return; }
+  if (!cr) return;
+  if (t.id === 'rtitle'){
+    const n = t.value.trim();
+    if (!n){ toast('A roster needs a name'); t.value = cr.name; return; }
+    cr.name = n; save(); return;
+  }
+  if (t.dataset && t.dataset.rp){
+    const p = cr.players.find(x => x.id === t.dataset.pid); if (!p) return;
+    if (t.dataset.rp === 'num'){
+      const n = normNum(t.value);
+      if (n === null){ toast('Jersey # must be a number'); t.value = p.num; return; }
+      if (numTaken(cr, n, p.id)){ toast(`#${n} is already on this roster`); t.value = p.num; return; }
+      p.num = n; t.value = n;
+    } else {
+      const nm = t.value.trim();
+      if (!nm){ toast("A player needs a name"); t.value = p.name; return; }
+      p.name = nm; t.value = nm;
+    }
+    save();
+  }
+});
+app.addEventListener('keydown', e => {              // Enter commits an edit (roster editor / team names) without flipping the court
+  if (e.key !== 'Enter') return;
+  const t = e.target;
+  if (g && (t.id === 'usName' || t.id === 'oppName')){ e.preventDefault(); e.stopPropagation(); t.blur(); return; }
+  if (cr && t.dataset && (t.dataset.rp || t.id === 'rtitle')){ e.preventDefault(); t.blur(); }
+});
+
+
+/* ---- drag & drop (shows exactly who is subbing in / out while you drag) ---- */
+let dragLabel = null, dragZone = null;
+function banner(html){
+  let b = document.getElementById('subBanner');
+  if (!b){ b = document.createElement('div'); b.id = 'subBanner'; document.body.appendChild(b); }
+  if (html){ b.innerHTML = html; b.style.display = 'block'; } else b.style.display = 'none';
+}
+function clearSubHint(){
+  document.querySelectorAll('.swap-target').forEach(x => { x.classList.remove('swap-target'); delete x.dataset.role; });
+  const d = document.querySelector('.prow.drag'); if (d) delete d.dataset.role;
+  banner(null);
+}
+function updateSubHint(zone, row){
+  clearSubHint();
+  if (!dragLabel || v.team !== 'US') return;
+  const dragRow = document.querySelector('.prow.drag');
+  if (row && row.dataset.label !== dragLabel && zone !== dragZone){
+    const comingOn = dragZone === 'bench';               // the dragged player is the one entering the game
+    const inL = comingOn ? dragLabel : row.dataset.label, outL = comingOn ? row.dataset.label : dragLabel;
+    row.classList.add('swap-target'); row.dataset.role = comingOn ? 'out' : 'in';
+    if (dragRow) dragRow.dataset.role = comingOn ? 'in' : 'out';
+    banner(`SUB &nbsp;<span class="in">IN: ${esc(inL)}</span> &nbsp;&#8644;&nbsp; <span class="out">OUT: ${esc(outL)}</span>`);
+  } else if (zone !== dragZone){
+    if (zone === 'court'){
+      const n = g.lineup.court.length;
+      banner(n >= 5 ? 'Court is full (5). Drop onto a player to swap.' : `<span class="in">IN: ${esc(dragLabel)}</span>`);
+    } else banner(`<span class="out">OUT: ${esc(dragLabel)}</span>`);
+  }
+}
+app.addEventListener('dragstart', e => {
+  const r = e.target.closest && e.target.closest('.prow'); if (!r) return;
+  dragLabel = r.dataset.label; dragZone = r.closest('.dz').dataset.zone;
+  e.dataTransfer.setData('text/plain', r.dataset.label); e.dataTransfer.effectAllowed = 'move'; r.classList.add('drag');
+});
+app.addEventListener('dragend', () => {
+  clearSubHint(); dragLabel = dragZone = null;
+  document.querySelectorAll('.drag,.over').forEach(x => x.classList.remove('drag', 'over'));
+});
+app.addEventListener('dragover', e => {
+  const z = e.target.closest && e.target.closest('.dz');
+  if (!z){ if (dragLabel) clearSubHint(); return; }
+  e.preventDefault(); z.classList.add('over');
+  updateSubHint(z.dataset.zone, e.target.closest('.prow'));
+});
+app.addEventListener('dragleave', e => { const z = e.target.closest && e.target.closest('.dz'); if (z && !z.contains(e.relatedTarget)) z.classList.remove('over'); });
+app.addEventListener('drop', e => {
+  const z = e.target.closest && e.target.closest('.dz'); if (!z) return;
+  e.preventDefault(); z.classList.remove('over');
+  const t = e.target.closest('.prow'), label = e.dataTransfer.getData('text/plain');
+  clearSubHint();
+  dropLabel(label, z.dataset.zone, t && t.dataset.label);
+});
+
+/* ---- keyboard: c / x = make / miss at the cursor, Enter = switch team + flip court ---- */
+document.addEventListener('keydown', e => {
+  if (!g || modalOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (['INPUT','SELECT','TEXTAREA','BUTTON'].includes((document.activeElement || {}).tagName)) return;
+  if (e.key === 'Enter'){ e.preventDefault(); if (Date.now() - lastModalClose < 400) return; switchTeam(v.team === 'US' ? 'OPP' : 'US'); }   // an Enter that just closed a prompt must not flip the court
+  else if (/^\d$/.test(e.key)){ if (v.team === 'US'){ e.preventDefault(); digitPress(e.key); } }
+  else if (e.key === 'Escape'){ e.preventDefault(); clearSel(); }
+  else if (e.key === 'c' || e.key === 'C'){ e.preventDefault(); shotFlow(true); }
+  else if (e.key === 'x' || e.key === 'X'){ e.preventDefault(); shotFlow(false); }
+});
+
+/* ============ Voice control ============ */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let recog = null, micOn = false, voiceSpot = null, lastHover = null;
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
+const NUMW = {zero:0, one:1, won:1, two:2, too:2, three:3, tree:3, four:4, five:5, six:6, seven:7, eight:8, ate:8, nine:9,
+  ten:10, eleven:11, twelve:12, thirteen:13, fourteen:14, fifteen:15, sixteen:16, seventeen:17, eighteen:18, nineteen:19};
+const TENSW = {twenty:20, thirty:30, forty:40, fifty:50, sixty:60, seventy:70, eighty:80, ninety:90};
+const FILLER = new Set(['number','jersey','player','please','the','and','uh','um','okay']);
+
+function voiceTokens(raw){
+  const t = String(raw || '').toLowerCase().replace(/#/g, ' ').replace(/[^a-z0-9 ]+/g, ' ')
+    .split(/\s+/).filter(w => w && !FILLER.has(w));
+  const out = [];
+  for (let i = 0; i < t.length; i++){
+    const w = t[i];
+    if (hasOwn(TENSW, w)){
+      const n = t[i + 1];
+      if (n && hasOwn(NUMW, n) && NUMW[n] >= 1 && NUMW[n] <= 9){ out.push(String(TENSW[w] + NUMW[n])); i++; }
+      else out.push(String(TENSW[w]));
+    } else if (hasOwn(NUMW, w)) out.push(String(NUMW[w]));
+    else out.push(w);
+  }
+  return out;
+}
+
+/* Loose matching: the verb only has to look like the right word ("miss", "missed", "misses" ...). */
+function parseVoice(raw){
+  let tk = voiceTokens(raw);
+  if (!tk.length) return null;
+  if (/^(undo|undo that|take that back|cancel that)$/.test(tk.join(' '))) return {kind:'undo'};
+  if (/^(swap|switch|flip|change) (sides|ends|baskets?)$/.test(tk.join(' '))) return {kind:'swap'};
+
+  let num = null;
+  if (/^\d+$/.test(tk[0])){ num = +tk[0]; tk = tk.slice(1); }
+  else if ((tk[0] === 'to' || tk[0] === 'for') && tk.length > 1){ num = tk[0] === 'to' ? 2 : 4; tk = tk.slice(1); }  // "to"/"for" heard instead of 2/4
+
+  let rest = ' ' + tk.join(' ') + ' ';
+  let passer = null;
+  let m = rest.match(/\s(?:from|by|assisted by|assisted|assist|passed by|pass from|pass|off|with|for)\s+(\d+)\s/);
+  if (m){ passer = +m[1]; rest = rest.replace(m[0], ' '); }
+  else {
+    m = rest.match(/\s(\d+)\s*$/);                                   // "4 makes 5" -> passer 5
+    if (m && /mak|made|miss|scor|hit/.test(rest)){ passer = +m[1]; rest = rest.replace(m[0], ' '); }
+  }
+
+  const has = re => re.test(rest);
+  let name = null, shot = null, note = '';
+  if (has(/\b(free ?throws?|ft)\b/)){
+    if (has(/\bmis|\bbrick/)) name = 'FT Miss';
+    else if (has(/\bmak|\bmade|\bhit|\bgood|\bscor|\bsunk/)) name = 'FT Made';
+    else return {kind:'error', msg: 'Say "free throw made" or "free throw miss"'};
+  }
+  else if (has(/\bcharge\b|\bcharged\b|\btook a charge/)) name = 'Charge Drawn';
+  else if (has(/\bdrawn\b|\bdrew\b|\bdraw(s|ing)? (a )?(foul|charge)/)) name = 'Fouls Drawn';
+  else if (has(/\bfoul|\bfouled|\bpersonal\b|\bpf\b/)) name = 'PF';
+  else if (has(/\bunforced/)) name = 'Unforced Jump Ball';
+  else if (has(/\bforce/)) name = 'Force Jump Ball';
+  else if (has(/\b(offensive|off|o)\s*(rebound|reb|board)s?\b|\boreb\b|\boffensive\b/)) name = 'OREB';
+  else if (has(/\b(defensive|def|d)\s*(rebound|reb|board)s?\b|\bdreb\b|\bdefensive\b/)) name = 'DREB';
+  else if (has(/\brebound|\breb\b|\bboards?\b/)){ name = 'DREB'; note = 'Logged as DREB (say "offensive rebound" for OREB)'; }
+  else if (has(/\bstea?ls?\b|\bstole|\bstolen|\bsteel|\bstl\b/)) name = 'STL';
+  else if (has(/\bblock|\bblk\b/)) name = 'BLK';
+  else if (has(/\bassists?\b|\bast\b|\bdimes?\b/)) name = 'AST';
+  else if (has(/\bturn ?over|\bturned it over|\btov\b|\bto\b/)) name = 'TO';
+  else if (has(/\bpaint|\btouch/)) name = 'Paint Touch';
+  else if (has(/\bbeat/)) name = 'Beat Right';
+  else if (has(/\bmis|\bbrick/)) shot = false;
+  else if (has(/\bmak|\bmade\b|\bscor|\bbuck|\bhit|\bswish|\bsink|\bdrain|\bgood\b/)) shot = true;
+  else return null;
+
+  return name ? {kind:'event', name, num, note} : {kind:'shot', made: shot, num, passer};
+}
+
+const voiceLines = [];
+function say(msg, level){                                  // level: 'ok' | 'warn' | 'info'
+  voiceLines.unshift((level === 'warn' ? '⚠ ' : level === 'info' ? '… ' : '✓ ') + msg);
+  voiceLines.length = Math.min(voiceLines.length, 4);
+  const el = document.getElementById('voiceInfo');
+  if (el) el.innerHTML = voiceLines.map(esc).join('<br>');
+  if (level === 'warn') toast(msg);
+}
+
+function handleVoice(alts){
+  if (!g) return;
+  if (modalOpen) return say('Finish the open prompt first', 'warn');
+  let cmd = null, heard = alts[0] || '', err = null;
+  for (const a of alts){
+    const c = parseVoice(a);
+    if (!c) continue;
+    if (c.kind === 'error'){ err = err || {c, a}; continue; }
+    cmd = c; heard = a; break;
+  }
+  if (!cmd){
+    if (err) return say(`"${err.a}" → ${err.c.msg}`, 'warn');
+    return say(`No command heard in "${alts[0] || ''}"`, 'info');
+  }
+  if (cmd.kind === 'undo'){ act.undo(); return say('Undo'); }
+  if (cmd.kind === 'swap'){ act.swapdir(); return say('Swapped sides'); }
+
+  // the words decide the team, not the chart: a number = US player ("3 foul"), no number = OPP ("foul")
+  const team = cmd.num != null ? 'US' : 'OPP', us = team === 'US';
+  let label = null;
+  if (us){
+    label = findPlayer(String(cmd.num));
+    if (!label) return say(`"${heard}" → no player #${cmd.num} on the roster`, 'warn');
+  }
+
+  if (cmd.kind === 'event'){
+    logEvent(cmd.name, label, null, team);
+    return say(`"${heard}" → ${cmd.name} · ${label || nm('OPP')}${cmd.note ? ' — ' + cmd.note : ''}`);
+  }
+
+  // shot: location = where the cursor was when you started speaking
+  const p = voiceSpot || v.hover || v.pending;
+  voiceSpot = null;
+  if (!p) return say(`"${heard}" → put the cursor on the court, then say it again`, 'warn');
+  let passer = null, warn = '';
+  if (us && cmd.passer != null){
+    const pl = findPlayer(String(cmd.passer));
+    if (!pl) warn = ` (passer #${cmd.passer} not on roster, no assist logged)`;
+    else if (pl === label) warn = ' (passer was the shooter, ignored)';
+    else passer = pl;
+  }
+  commitShot(cmd.made, p, label, passer, team);
+  say(`"${heard}" → ${cmd.made ? 'Make' : 'Miss'} · ${label || nm('OPP')}${passer ? ' · pass ' + passer : ''} · ${distFt(p.x, p.y).toFixed(1)} ft${warn}`, warn ? 'warn' : 'ok');
+}
+
+function setMicUI(){
+  const b = document.getElementById('micBtn'); if (!b) return;
+  b.textContent = micOn ? '🎤 Voice: On' : '🎤 Voice: Off';
+  b.className = micOn ? 'micon' : '';
+}
+let micStream = null, recogRunning = false;
+function makeRecog(){                                    // one recognizer for the whole page, reused on every restart
+  const r = new SR();
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 3;
+  r.onstart = () => { recogRunning = true; };
+  r.onspeechstart = () => {                              // remember where the cursor is as you START talking
+    voiceSpot = v.hover ? {...v.hover} : (lastHover && Date.now() - lastHover.t < 2500 ? {...lastHover.pos} : null);
+  };
+  r.onresult = e => {
+    for (let i = e.resultIndex; i < e.results.length; i++){
+      const res = e.results[i]; if (!res.isFinal) continue;
+      const alts = []; for (let j = 0; j < res.length; j++) alts.push(res[j].transcript);
+      handleVoice(alts);
+    }
+  };
+  r.onerror = e => {
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture'){
+      stopMic(); toast('Microphone unavailable or blocked. Allow mic access for this page.');
+    }
+  };
+  r.onend = () => { recogRunning = false; if (micOn) setTimeout(() => { if (micOn && !recogRunning){ try { recog.start(); } catch (_) {} } }, 300); };
+  return r;
+}
+async function startMic(){
+  if (!SR){ toast('Voice control needs Chrome, Edge or Safari'); return; }
+  if (micOn) return;
+  micOn = true; setMicUI();
+  try {                                                  // ask once, and keep the granted mic open while voice is on so restarts don't re-ask
+    if (!micStream && navigator.mediaDevices) micStream = await navigator.mediaDevices.getUserMedia({audio: true});
+  } catch (_) { micOn = false; setMicUI(); toast('Microphone blocked. Allow mic access for this page.'); return; }
+  if (!micOn) return;
+  if (!recog) recog = makeRecog();
+  if (!recogRunning){ try { recog.start(); } catch (_) {} }
+}
+function stopMic(){
+  micOn = false;
+  try { if (recog) recog.stop(); } catch (_) {}
+  if (micStream){ micStream.getTracks().forEach(t => t.stop()); micStream = null; }
+  setMicUI();
+}
+
+/* ============ Per-30-minute stats (US players) ============ */
+const P30_LABELS = ['PTS','REB','AST','BLK','STL','TO','FG%','3P%','FTA','+/-'];
+function p30cells(r){                                   // counting stats are scaled to 30 minutes; FG% and 3P% are already rates, so they are shown as-is
+  const k = r.SEC > 0 ? 1800 / r.SEC : null, f = n => k == null ? '—' : (n * k).toFixed(1);
+  const pc = (m, a) => a ? (100 * m / a).toFixed(1) + '%' : '—';
+  const pm = k == null ? '—' : ((r.PM * k) > 0 ? '+' : '') + (r.PM * k).toFixed(1);
+  return [f(r.PTS), f(r.OREB + r.DREB), f(r.AST), f(r.BLK), f(r.STL), f(r.TO), pc(r.FGM, r.FGA), pc(r.TPM, r.TPA), f(r.FTA), pm];
+}
+
+/* ============ Export ============ */
+const cell = x => { const s = String(x ?? ''); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+function download(blob, name){
+  const u = URL.createObjectURL(blob), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 500);
+}
+const slug = s => s.replace(/[^\w]+/g, '_').replace(/^_|_$/g, '') || 'game';
+
+function exportCSV(){
+  const L = [], put = a => L.push(a.map(cell).join(','));
+  const home = g.site === 'home' ? 1 : 0;          // one value for the whole game: 1 = US is at home, 0 = away (or neutral / not set)
+  put(['order','period','team','home','player','detail','assist','creator','dist_ft','points','US_score','OPP_score','US_on_court']);
+  let us = 0, op = 0;
+  g.actions.forEach((a, i) => {
+    const pts = a.type === 'SHOT' ? a.pts : (a.evt === 'FT Made' ? 1 : 0);
+    if (a.team === 'US') us += pts; else op += pts;
+    put([i + 1, a.period, a.team, home, a.team === 'OPP' ? '[OPP] Team' : (a.player || ''),
+         a.type === 'SHOT' ? `${a.made ? 'Make' : 'Miss'} ${a.three ? 3 : 2}pt (${a.zone})` : a.evt + (a.victim ? ` (against ${a.victim})` : ''),
+         a.assist || '', a.creator || '', a.type === 'SHOT' ? a.dist : '', pts, us, op, (a.oc || []).join(' | ')]);
+  });
+
+  const {rows} = compute(g);                            // US players, per 30 minutes
+  L.push(''); put(['PER 30 MINUTES (US)']);
+  put(['player','minutes', ...P30_LABELS.map(h => h === '+/-' ? 'plus_minus_per30' : h.endsWith('%') ? h.replace('%', 'pct') : h + '_per30')]);
+  [...g.roster].sort(byJersey).filter(l => rows[l] && rows[l].SEC > 0).forEach(l => put([l, mmss(rows[l].SEC), ...p30cells(rows[l])]));
+  download(new Blob([L.join('\n')], {type:'text/csv;charset=utf-8'}), `${slug(g.name)}_export.csv`);
+}
+
+/* ============ Box score image (both teams) ============ */
+function exportBoxImage(){
+  const OPP = '[OPP] Team';
+  const {rows, score} = compute(g);
+  const SC = 2, W = 1540, M = 40, TW = W - 2 * M;
+  const FONT = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  const COLS = [
+    ['MIN', 84, r => r.min], ['PTS', 70, r => r.PTS], ['FG', 90, r => `${r.FGM}-${r.FGA}`], ['3PT', 90, r => `${r.TPM}-${r.TPA}`],
+    ['FT', 90, r => `${r.FTM}-${r.FTA}`], ['OREB', 74, r => r.OREB], ['REB', 70, r => r.OREB + r.DREB], ['AST', 70, r => r.AST],
+    ['STL', 70, r => r.STL], ['BLK', 70, r => r.BLK], ['TO', 70, r => r.TO], ['PF', 70, r => r.PF], ['FD', 70, r => r.FD], ['SC', 70, r => r.SC], ['+/-', 72, r => (r.PM > 0 ? '+' : '') + r.PM]
+  ];
+  const NAMEW = TW - COLS.reduce((a, c) => a + c[1], 0);
+
+  // ---- data ----
+  const played = new Set();                       // anyone who started a period or subbed in counts as having played
+  g.actions.forEach(a => { if (a.evt === 'PERIOD START') (a.oc || []).forEach(l => played.add(l)); else if (a.evt === 'SUB IN') played.add(a.player); });
+  const has = r => played.has(r.name) || r.PTS || r.FGA || r.FTA || r.OREB || r.DREB || r.AST || r.STL || r.BLK || r.TO || r.PF || r.FD || r.SC || r.SEC || r.PM;
+  const us = Object.keys(rows).filter(k => k !== OPP && (g.roster.includes(k) || has(rows[k])))
+    .sort((a, b) => (has(rows[a]) ? 0 : 1) - (has(rows[b]) ? 0 : 1) || rows[b].PTS - rows[a].PTS || (rows[b].AST + rows[b].OREB + rows[b].DREB) - (rows[a].AST + rows[a].OREB + rows[a].DREB) || rows[b].SEC - rows[a].SEC || byJersey(a, b))   // players who played first: points, then assists + rebounds, then minutes; DNPs always last
+    .map(k => ({...rows[k], name: k, min: mmss(rows[k].SEC)}));
+  const sum = k => us.reduce((a, r) => a + r[k], 0);
+  const usTot = {name: 'Team totals', min: '', PM: score.US - score.OPP};
+  ['PTS','FGM','FGA','TPM','TPA','FTM','FTA','OREB','DREB','AST','STL','BLK','TO','PF','FD','SC'].forEach(k => usTot[k] = sum(k));
+  const opp = {...rows[OPP], name: nm('OPP') + ' team', min: '—'};
+
+  const per = {}; let maxP = 1;                                   // points per period for the line score
+  for (const a of g.actions){
+    const pts = a.type === 'SHOT' ? a.pts : (a.type === 'EVENT' && a.evt === 'FT Made' ? 1 : 0);
+    if (!pts) continue;
+    (per[a.period] ??= {US: 0, OPP: 0})[a.team] += pts; maxP = Math.max(maxP, a.period);
+  }
+
+  // ---- layout ----
+  const HEADER = 196, BAR = 48, HEAD = 34, RH = 34, TOT = 40, STRIP = 0, GAP = 28;
+  const usH = BAR + HEAD + us.length * RH + TOT + STRIP, oppH = BAR + HEAD + RH + STRIP;
+  const p30List = us.filter(r => has(r));
+  const P30COLS = [['MIN', 84], ...P30_LABELS.map(l => [l, l.endsWith('%') ? 110 : 100])], P30NAME = TW - P30COLS.reduce((a, c) => a + c[1], 0);
+  const p30H = p30List.length ? BAR + HEAD + p30List.length * RH + 30 : 0;
+  const H = HEADER + GAP + usH + GAP + (p30H ? p30H + GAP : 0) + oppH + GAP + 40;
+  const cv = document.createElement('canvas'); cv.width = W * SC; cv.height = H * SC;
+  const ctx = cv.getContext('2d'); ctx.scale(SC, SC);
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const fit = (text, maxW) => { if (ctx.measureText(text).width <= maxW) return text; while (text.length > 1 && ctx.measureText(text + '…').width > maxW) text = text.slice(0, -1); return text + '…'; };
+  const pct = (m, a) => a ? `${(100 * m / a).toFixed(1)}%` : '—';
+  ctx.textBaseline = 'middle';
+
+  // ---- page + header ----
+  ctx.fillStyle = '#eef2f7'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, W, HEADER);
+  ctx.fillStyle = '#6366f1'; ctx.fillRect(0, HEADER - 6, W, 6);
+
+  const NU = nm('US'), NO = nm('OPP');
+  ctx.font = `800 18px ${FONT}`;
+  const LBL = Math.min(170, Math.max(ctx.measureText(NU).width, ctx.measureText(NO).width) + 18);   // line-score label column
+  const pc = Math.min(58, 400 / maxP), LW = LBL + maxP * pc + 76, lx = W - M - LW;                    // line score (right)
+  const ORD = g.site === 'home' ? ['OPP', 'US'] : ['US', 'OPP'];                       // away team first, like "away @ home"
+  const NAME = {US: NU, OPP: NO};
+  const matchup = g.site === 'home' ? `${NO} @ ${NU}` : g.site === 'away' ? `${NU} @ ${NO}` : `${NU} vs ${NO}`;
+  let tf = 42; ctx.font = `800 ${tf}px ${FONT}`;
+  while (tf > 22 && ctx.measureText(matchup).width > lx - M - 30){ tf -= 2; ctx.font = `800 ${tf}px ${FONT}`; }
+  ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
+  ctx.fillText(matchup, M, 62);
+  ctx.fillStyle = '#94a3b8'; ctx.font = `500 17px ${FONT}`;
+  ctx.fillText([new Date(g.created).toLocaleDateString(undefined, {weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'}), g.site ? ({home: 'Home game', away: 'Away game', neutral: 'Neutral site'})[g.site] : '', 'Box score'].filter(Boolean).join('  ·  '), M, 100);
+  const availW = lx - M - 30, L1 = `${NAME[ORD[0]]} ${score[ORD[0]]}`, L2 = `${score[ORD[1]]} ${NAME[ORD[1]]}`;
+  let fs = 50, w1 = 0, w2 = 0;
+  for (; fs >= 24; fs -= 2){ ctx.font = `800 ${fs}px ${FONT}`; w1 = ctx.measureText(L1).width; w2 = ctx.measureText(L2).width; if (w1 + w2 + 64 <= availW) break; }
+  ctx.fillStyle = '#fff'; ctx.fillText(L1, M, 152);
+  ctx.fillStyle = '#64748b'; ctx.fillText('–', M + w1 + 22, 152);
+  ctx.fillStyle = '#fff'; ctx.fillText(L2, M + w1 + 64, 152);
+
+  ctx.font = `700 13px ${FONT}`; ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center';
+  for (let i = 1; i <= maxP; i++) ctx.fillText('Q' + i, lx + LBL + (i - 0.5) * pc, 58);
+  ctx.fillText('T', lx + LW - 38, 58);
+  ORD.map(k => [k, NAME[k], k === 'US' ? '#a5b4fc' : '#fda4af']).forEach(([key, lab, col], j) => {
+    const yy = 98 + j * 36;
+    ctx.textAlign = 'left'; ctx.fillStyle = col; ctx.font = `800 18px ${FONT}`; ctx.fillText(fit(lab, LBL - 8), lx, yy);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#e2e8f0'; ctx.font = `500 18px ${FONT}`;
+    for (let i = 1; i <= maxP; i++) ctx.fillText(String((per[i] || {})[key] || 0), lx + LBL + (i - 0.5) * pc, yy);
+    ctx.fillStyle = '#fff'; ctx.font = `800 22px ${FONT}`; ctx.fillText(String(score[key]), lx + LW - 38, yy);
+  });
+  ctx.fillStyle = 'rgba(148,163,184,.35)'; ctx.fillRect(lx - 6, 76, LW + 6, 1);
+
+  // ---- one team card ----
+  function team(y, title, accent, list, tot, big, markTop, badge, skip = []){   // skip = column labels left blank (keeps columns aligned with the other table)
+    const h = BAR + HEAD + list.length * RH + (tot ? TOT : 0) + STRIP;
+    const src = tot || list[0];
+    ctx.save(); ctx.shadowColor = 'rgba(15,23,42,.14)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3; ctx.fillStyle = '#fff'; rr(M, y, TW, h, 14); ctx.fill(); ctx.restore();
+    ctx.save(); rr(M, y, TW, h, 14); ctx.clip();
+    ctx.fillStyle = accent; ctx.fillRect(M, y, TW, BAR);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `800 22px ${FONT}`;
+    title = fit(title, 560); ctx.fillText(title, M + 18, y + BAR / 2 + 1);
+    if (badge){
+      const tw = ctx.measureText(title).width; ctx.font = `700 12px ${FONT}`;
+      const bw = ctx.measureText(badge).width + 18, bx = M + 18 + tw + 12;
+      ctx.fillStyle = 'rgba(255,255,255,.24)'; rr(bx, y + BAR / 2 - 11, bw, 22, 11); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.fillText(badge, bx + 9, y + BAR / 2 + 1);
+    }
+    ctx.textAlign = 'right'; ctx.font = `800 30px ${FONT}`; ctx.fillText(String(big), M + TW - 18, y + BAR / 2 + 1);
+
+    let cy = y + BAR;
+    ctx.fillStyle = '#f1f5f9'; ctx.fillRect(M, cy, TW, HEAD);
+    ctx.fillStyle = '#64748b'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText('PLAYER', M + 18, cy + HEAD / 2);
+    ctx.textAlign = 'center';
+    let x = M + NAMEW; for (const [lab, w] of COLS){ if (!skip.includes(lab)) ctx.fillText(lab, x + w / 2, cy + HEAD / 2); x += w; }
+    cy += HEAD;
+
+    const topPts = markTop ? Math.max(0, ...list.map(r => r.PTS)) : 0;
+    const drawRow = (r, ry, rh, bg, bold) => {
+      const dim = !bold && !has(r) && r.min !== '—';           // didn't play: no stats, no minutes
+      ctx.fillStyle = dim ? '#e2e8f0' : bg; ctx.fillRect(M, ry, TW, rh);
+      ctx.textAlign = 'left'; ctx.fillStyle = dim ? '#9aa5b4' : '#0f172a'; ctx.font = `${bold ? 800 : 600} 16px ${FONT}`;
+      ctx.fillText(fit(r.name, NAMEW - 30), M + 18, ry + rh / 2 + 1);
+      let cx = M + NAMEW;
+      COLS.forEach(([lab, w, fn]) => {
+        const val = dim ? (lab === 'MIN' ? 'DNP' : '–') : String(fn(r));
+        if (lab === 'PTS' && topPts > 0 && r.PTS === topPts && !bold){ ctx.fillStyle = '#fde68a'; rr(cx + 8, ry + 5, w - 16, rh - 10, 6); ctx.fill(); }
+        ctx.textAlign = 'center'; ctx.font = `${bold || lab === 'PTS' ? 800 : 500} 16px ${FONT}`;
+        ctx.fillStyle = dim ? '#94a3b8' : (lab === '+/-' && r.PM > 0 ? '#15803d' : lab === '+/-' && r.PM < 0 ? '#b91c1c' : '#1e293b');
+        if (!skip.includes(lab)) ctx.fillText(val, cx + w / 2, ry + rh / 2 + 1);
+        cx += w;
+      });
+      ctx.fillStyle = '#e5e7eb'; ctx.fillRect(M, ry + rh - 1, TW, 1);
+    };
+    list.forEach((r, i) => { drawRow(r, cy, RH, i % 2 ? '#f8fafc' : '#ffffff', false); cy += RH; });
+    if (tot){ drawRow(tot, cy, TOT, '#e2e8f0', true); cy += TOT; }
+
+    ctx.restore();
+    ctx.strokeStyle = '#dbe2ea'; ctx.lineWidth = 1; rr(M + 0.5, y + 0.5, TW - 1, h - 1, 14); ctx.stroke();
+    return h;
+  }
+
+  let y = HEADER + GAP;
+  y += team(y, NU, '#4f46e5', us, usTot, score.US, true, siteBadge('US')) + GAP;
+  if (p30H){                                                      // US per-30-minute card
+    ctx.save(); ctx.shadowColor = 'rgba(15,23,42,.14)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 3; ctx.fillStyle = '#fff'; rr(M, y, TW, p30H, 14); ctx.fill(); ctx.restore();
+    ctx.save(); rr(M, y, TW, p30H, 14); ctx.clip();
+    ctx.fillStyle = '#4338ca'; ctx.fillRect(M, y, TW, BAR);
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.font = `800 22px ${FONT}`; ctx.fillText(`${fit(NU, 420)} — per 30 minutes`, M + 18, y + BAR / 2 + 1);
+    let cy = y + BAR;
+    ctx.fillStyle = '#f1f5f9'; ctx.fillRect(M, cy, TW, HEAD);
+    ctx.fillStyle = '#64748b'; ctx.font = `700 12px ${FONT}`; ctx.textAlign = 'left'; ctx.fillText('PLAYER', M + 18, cy + HEAD / 2);
+    ctx.textAlign = 'center'; let hx = M + P30NAME; for (const [lab, w] of P30COLS){ ctx.fillText(lab, hx + w / 2, cy + HEAD / 2); hx += w; }
+    cy += HEAD;
+    p30List.forEach((r, i) => {
+      ctx.fillStyle = i % 2 ? '#f8fafc' : '#ffffff'; ctx.fillRect(M, cy, TW, RH);
+      ctx.textAlign = 'left'; ctx.fillStyle = '#0f172a'; ctx.font = `600 16px ${FONT}`; ctx.fillText(fit(r.name, P30NAME - 30), M + 18, cy + RH / 2 + 1);
+      const vals = [r.min, ...p30cells(r)]; let cx = M + P30NAME;
+      P30COLS.forEach(([lab, w], j) => {
+        ctx.textAlign = 'center'; ctx.font = `${lab === 'PTS' ? 800 : 500} 16px ${FONT}`;
+        const val = vals[j];
+        ctx.fillStyle = lab === '+/-' && val.startsWith('+') ? '#15803d' : lab === '+/-' && val.startsWith('-') ? '#b91c1c' : val === '—' ? '#94a3b8' : '#1e293b';
+        ctx.fillText(val, cx + w / 2, cy + RH / 2 + 1); cx += w;
+      });
+      ctx.fillStyle = '#e5e7eb'; ctx.fillRect(M, cy + RH - 1, TW, 1); cy += RH;
+    });
+    ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left'; ctx.font = `500 12px ${FONT}`;
+    ctx.fillText('Counting stats ÷ minutes × 30  ·  FG% and 3P% are shown as plain percentages  ·  "—" = no minutes recorded yet', M + 18, cy + 15);
+    ctx.restore();
+    ctx.strokeStyle = '#dbe2ea'; ctx.lineWidth = 1; rr(M + 0.5, y + 0.5, TW - 1, p30H - 1, 14); ctx.stroke();
+    y += p30H + GAP;
+  }
+  team(y, NO, '#be123c', [opp], null, score.OPP, false, siteBadge('OPP'), ['FD']);
+
+  ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center'; ctx.font = `500 12px ${FONT}`;
+  ctx.fillText(`Generated with Hoops Tracker  ·  ${new Date().toLocaleString()}  ·  FD = fouls drawn  ·  SC = shots created (assists + missed shots created)  ·  +/- = team point difference while on court`, W / 2, H - 22);
+
+  cv.toBlob(b => { download(b, `${slug(g.name)}_box_scores.png`); toast('Box score image downloaded'); });
+}
+
+function exportChart(){
+  const who = document.getElementById('chartPlayer').value;
+  const shots = g.actions.filter(a => a.type === 'SHOT' && a.team === v.team && (who === 'ALL' || a.player === who));
+  const cv = document.createElement('canvas'); cv.width = CW; cv.height = CH;
+  paint(cv.getContext('2d'), flipped(), shots, null, `${g.name} — ${nm(v.team)} — ${who === 'ALL' ? 'All shots' : who}`);
+  cv.toBlob(b => download(b, `${slug(g.name)}_${v.team}_shot_chart.png`));
+}
+
+route();
+</script>
+</body>
+</html>
