@@ -175,6 +175,7 @@ function compute(game){
   game.roster.forEach(l => ens(l));
   const opp = ens('[OPP] Team');
   const score = {US:0, OPP:0};
+  let usTeamFD = 0;                              // fouls drawn by US when OPP is called for a foul (no individual player credited)
   for (const a of game.actions){
     if (a.type === 'PERIOD'){                      // minutes: starters in at the period length, everyone still on out at 0:00
       if (a.evt === 'PERIOD START') (a.oc || []).forEach(p => open[p] = (a.len || 8) * 60);
@@ -198,7 +199,8 @@ function compute(game){
         case 'FT Miss': r.FTA++; break;
         case 'OREB': r.OREB++; break; case 'DREB': r.DREB++; break;
         case 'AST': r.AST++; r.SC++; break; case 'Fouls Drawn': r.FD++; break; case 'STL': r.STL++; break; case 'BLK': r.BLK++; break;
-        case 'TO': r.TO++; break; case 'PF': r.PF++; break;
+        case 'TO': r.TO++; break;
+        case 'PF': r.PF++; if (a.team === 'US') opp.FD++; else usTeamFD++; break;     // a foul on one side is automatically a foul drawn for the other
         case 'Charge Drawn': {                      // drawer gets a foul drawn; the other side gets a turnover AND a personal foul
           r.FD++;
           const off = a.team === 'US' ? opp : (a.victim ? ens(a.victim) : null);
@@ -213,7 +215,7 @@ function compute(game){
   }
   Object.keys(pm).forEach(p => { if (rows[p]) rows[p].PM = pm[p]; });
   opp.PM = score.OPP - score.US;
-  return {rows, score};
+  return {rows, score, usTeamFD};
 }
 
 /* ============ Premade rosters ============ */
@@ -441,7 +443,7 @@ function drawEdit(){                                    // chart while a shot is
   const loc = document.getElementById('eloc'); if (loc) loc.textContent = 'Now: ' + txt;
 }
 function refresh(){
-  const {rows, score} = compute(g);
+  const {rows, score, usTeamFD} = compute(g);
   const us = v.team === 'US';
   document.getElementById('tUS').className = 'tn' + (us ? ' on' : '');
   document.getElementById('tUS').textContent = nm('US'); document.getElementById('tOPP').textContent = nm('OPP');
@@ -487,6 +489,7 @@ function refresh(){
   document.getElementById('box').innerHTML = `<table><thead><tr>${['Player','MIN','PTS','FG','3PT','FT','OREB','REB','AST','STL','BLK','TO','PF','FD','SC','+/-'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
     ${list.map(p => { const r = rows[p]; return `<tr><td>${esc(p === '[OPP] Team' ? nm('OPP') + ' (team)' : p)}</td><td>${p === '[OPP] Team' ? '—' : mmss(r.SEC)}</td><td>${r.PTS}</td><td>${r.FGM}-${r.FGA}</td><td>${r.TPM}-${r.TPA}</td><td>${r.FTM}-${r.FTA}</td><td>${r.OREB}</td><td>${r.OREB + r.DREB}</td><td>${r.AST}</td><td>${r.STL}</td><td>${r.BLK}</td><td>${r.TO}</td><td>${r.PF}</td><td>${r.FD}</td><td>${r.SC}</td><td>${r.PM}</td></tr>`; }).join('')}</tbody></table>`;
 
+  document.getElementById('box').insertAdjacentHTML('beforeend', us && usTeamFD ? `<div class="muted" style="margin-top:4px">Plus ${usTeamFD} foul${usTeamFD === 1 ? '' : 's'} drawn by the team (fouls on ${esc(nm('OPP'))} not tied to a player).</div>` : '');
   document.getElementById('box30').innerHTML = us ? `<h4 style="margin:12px 0 4px;font-size:14px">${esc(nm('US'))} — per 30 minutes</h4><table><thead><tr>${['Player','MIN',...P30_LABELS].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
     ${list.map(pl => { const r = rows[pl]; return `<tr><td>${esc(pl)}</td><td>${mmss(r.SEC)}</td>${p30cells(r).map(c => `<td>${c}</td>`).join('')}</tr>`; }).join('')}</tbody></table>
     <div class="muted" style="margin-top:4px">Counting stats ÷ minutes × 30 (needs minutes, which update on subs and period ends). FG% and 3P% are shown as plain percentages.</div>` : '';
@@ -1244,7 +1247,7 @@ function exportCSV(){
 /* ============ Box score image (both teams) ============ */
 function exportBoxImage(){
   const OPP = '[OPP] Team';
-  const {rows, score} = compute(g);
+  const {rows, score, usTeamFD} = compute(g);
   const SC = 2, W = 1540, M = 40, TW = W - 2 * M;
   const FONT = '-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
   const COLS = [
@@ -1264,6 +1267,7 @@ function exportBoxImage(){
   const sum = k => us.reduce((a, r) => a + r[k], 0);
   const usTot = {name: 'Team totals', min: '', PM: score.US - score.OPP};
   ['PTS','FGM','FGA','TPM','TPA','FTM','FTA','OREB','DREB','AST','STL','BLK','TO','PF','FD','SC'].forEach(k => usTot[k] = sum(k));
+  usTot.FD += usTeamFD;                            // + fouls drawn on OPP fouls that aren't tied to a player
   const opp = {...rows[OPP], name: nm('OPP') + ' team', min: '—'};
 
   const per = {}; let maxP = 1;                                   // points per period for the line score
