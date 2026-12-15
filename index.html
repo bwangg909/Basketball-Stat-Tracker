@@ -471,7 +471,7 @@ function refresh(){
   pl.disabled = g.running;                       // length is locked in when the period starts
 
   const roster = g.roster.slice().sort(byJersey);
-  const court = g.lineup.court.filter(l => g.roster.includes(l));
+  const court = g.lineup.court.filter(l => g.roster.includes(l)).sort(byJersey);
   const bench = roster.filter(l => !court.includes(l));
   const prow = l => `<div class="prow${l === v.sel ? ' sel' : ''}" draggable="true" data-label="${esc(l)}" data-act="selp" data-id="${esc(l)}">
       <span class="grow">${esc(l)}</span>
@@ -485,7 +485,7 @@ function refresh(){
   cp.innerHTML = '<option value="ALL">All players</option>' + roster.map(l => `<option value="${esc(l)}">${esc(l)}</option>`).join('');
   cp.value = keep && [...cp.options].some(o => o.value === keep) ? keep : 'ALL';
 
-  const list = us ? [...court.slice().sort(byJersey), ...bench] : ['[OPP] Team'];
+  const list = us ? roster : ['[OPP] Team'];          // box score (and per-30 table): everyone in jersey-number order
   document.getElementById('box').innerHTML = `<table><thead><tr>${['Player','MIN','PTS','FG','3PT','FT','OREB','REB','AST','STL','BLK','TO','PF','FD','SC','+/-'].map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>
     ${list.map(p => { const r = rows[p]; return `<tr><td>${esc(p === '[OPP] Team' ? nm('OPP') + ' (team)' : p)}</td><td>${p === '[OPP] Team' ? '—' : mmss(r.SEC)}</td><td>${r.PTS}</td><td>${r.FGM}-${r.FGA}</td><td>${r.TPM}-${r.TPA}</td><td>${r.FTM}-${r.FTA}</td><td>${r.OREB}</td><td>${r.OREB + r.DREB}</td><td>${r.AST}</td><td>${r.STL}</td><td>${r.BLK}</td><td>${r.TO}</td><td>${r.PF}</td><td>${r.FD}</td><td>${r.SC}</td><td>${r.PM}</td></tr>`; }).join('')}</tbody></table>`;
 
