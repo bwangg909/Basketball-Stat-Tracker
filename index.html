@@ -1407,7 +1407,7 @@ function exportBoxImage(){
     ctx.strokeStyle = '#dbe2ea'; ctx.lineWidth = 1; rr(M + 0.5, y + 0.5, TW - 1, p30H - 1, 14); ctx.stroke();
     y += p30H + GAP;
   }
-  team(y, NO, '#be123c', [opp], null, score.OPP, false, siteBadge('OPP'), ['FD']);
+  team(y, NO, '#be123c', [opp], null, score.OPP, false, siteBadge('OPP'), ['FD', 'PF']);
 
   ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'center'; ctx.font = `500 12px ${FONT}`;
   ctx.fillText(`Generated with Hoops Tracker  ·  ${new Date().toLocaleString()}  ·  FD = fouls drawn  ·  SC = shots created (assists + missed shots created)  ·  +/- = team point difference while on court`, W / 2, H - 22);
