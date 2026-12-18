@@ -1167,26 +1167,44 @@ function setMicUI(){
   b.className = micOn ? 'micon' : '';
 }
 let micStream = null, recogRunning = false;
+/* Speed: Chrome only delivers a "final" result after it decides you stopped talking (1-2 s of silence). So we read the live (interim)
+   words instead, and as soon as they form a complete command we log it and cut the listening session short. */
+let utterFired = false, fireTimer = null;
+function fireDelay(text){                                // ms to wait after the last word before acting; null = not a complete command yet
+  const c = parseVoice(text);
+  if (!c || c.kind === 'error') return null;
+  if (c.kind === 'undo' || c.kind === 'swap') return 220;
+  if (c.kind === 'event') return 150;                     // keyword heard (foul, steal, free throw made/miss ...) -> go
+  return c.passer != null ? 350 : 650;                   // shot: brief wait in case "from 5" follows; with a passer, wait just long enough for a 2-digit number
+}
 function makeRecog(){                                    // one recognizer for the whole page, reused on every restart
   const r = new SR();
-  r.lang = 'en-US'; r.continuous = true; r.interimResults = false; r.maxAlternatives = 3;
-  r.onstart = () => { recogRunning = true; };
+  r.lang = 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3;
+  r.onstart = () => { recogRunning = true; utterFired = false; };
   r.onspeechstart = () => {                              // remember where the cursor is as you START talking
     voiceSpot = v.hover ? {...v.hover} : (lastHover && Date.now() - lastHover.t < 2500 ? {...lastHover.pos} : null);
   };
   r.onresult = e => {
-    for (let i = e.resultIndex; i < e.results.length; i++){
-      const res = e.results[i]; if (!res.isFinal) continue;
-      const alts = []; for (let j = 0; j < res.length; j++) alts.push(res[j].transcript);
+    clearTimeout(fireTimer); fireTimer = null;
+    const res = e.results[e.results.length - 1];
+    if (!res || utterFired) return;                      // already acted on this utterance
+    const alts = []; for (let j = 0; j < res.length; j++) alts.push(res[j].transcript);
+    if (res.isFinal){ handleVoice(alts); return; }
+    const d = fireDelay(alts[0]);
+    if (d == null) return;
+    fireTimer = setTimeout(() => {
+      if (utterFired || !micOn) return;
+      utterFired = true;
       handleVoice(alts);
-    }
+      try { recog.abort(); } catch (_) {}                // stop listening now; onend restarts a fresh session
+    }, d);
   };
   r.onerror = e => {
     if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture'){
       stopMic(); toast('Microphone unavailable or blocked. Allow mic access for this page.');
     }
   };
-  r.onend = () => { recogRunning = false; if (micOn) setTimeout(() => { if (micOn && !recogRunning){ try { recog.start(); } catch (_) {} } }, 300); };
+  r.onend = () => { recogRunning = false; clearTimeout(fireTimer); if (micOn) setTimeout(() => { if (micOn && !recogRunning){ try { recog.start(); } catch (_) {} } }, 60); };
   return r;
 }
 async function startMic(){
